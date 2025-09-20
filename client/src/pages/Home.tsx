@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Guitar } from "lucide-react";
 import ChordDisplay from "@/components/ChordDisplay";
 import PracticeControls from "@/components/PracticeControls";
@@ -21,6 +21,8 @@ export default function Home() {
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  
 
   // API funkcije
   const createSessionMutation = useMutation({
@@ -83,6 +85,20 @@ export default function Home() {
     return { tone: randomTone, chordType: randomChordType };
   }, [selectedChordTypes]);
 
+  // Ustvari prvi akord ob zagonu prakse
+  useEffect(() => {
+    if (isPlaying && selectedChordTypes.length > 0 && !currentChord) {
+      const newChord = generateRandomChord();
+      setCurrentChord(newChord);
+      setChordsPlayed([newChord]);
+      
+      // Shrani v backend samo če imamo session
+      if (currentSessionId && addChordMutation) {
+        addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
+      }
+    }
+  }, [isPlaying, selectedChordTypes, currentChord, generateRandomChord, currentSessionId, addChordMutation]);
+
   // Timer for session duration
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -94,37 +110,26 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [isPlaying, sessionStart]);
 
-  // Timer for chord changes - ustvari nov akord takoj ob zagonu
-  useEffect(() => {
-    if (isPlaying && selectedChordTypes.length > 0 && !currentChord) {
-      const newChord = generateRandomChord();
-      setCurrentChord(newChord);
-      setChordsPlayed(prev => [...prev, newChord]);
-      
-      // Save to backend if session exists
-      if (currentSessionId) {
-        addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
-      }
-    }
-  }, [isPlaying, selectedChordTypes, currentChord, generateRandomChord, currentSessionId, addChordMutation]);
-
-  // Timer for periodic chord changes
+  // Timer for chord changes
   useEffect(() => {
     let interval: NodeJS.Timeout;
+    
     if (isPlaying && selectedChordTypes.length > 0) {
+      // Nastavi interval za periodične menjave akordov
       interval = setInterval(() => {
         const newChord = generateRandomChord();
         setCurrentChord(newChord);
         setChordsPlayed(prev => [...prev, newChord]);
         
-        // Save to backend if session exists
-        if (currentSessionId) {
+        // Shrani v backend samo če imamo session
+        if (currentSessionId && addChordMutation) {
           addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
         }
       }, intervalSeconds * 1000);
     }
+    
     return () => clearInterval(interval);
-  }, [isPlaying, intervalSeconds, selectedChordTypes, generateRandomChord, currentSessionId, addChordMutation]);
+  }, [isPlaying, intervalSeconds, generateRandomChord, currentSessionId, addChordMutation]);
 
   const handlePlay = () => {
     setIsPlaying(true);
