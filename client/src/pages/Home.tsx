@@ -101,8 +101,6 @@ export default function Home() {
     let interval: NodeJS.Timeout;
     
     if (isPlaying && selectedChordTypes.length > 0) {
-      console.log('Nastavljam timer za menjavo akordov, interval:', intervalSeconds, 'sekund');
-      
       // Ustvari prvi akord takoj
       const firstChord = generateRandomChord();
       setCurrentChord(firstChord);
@@ -114,7 +112,6 @@ export default function Home() {
       
       // Nastavi interval za nadaljnje menjave
       interval = setInterval(() => {
-        console.log('Menjam akord...');
         const newChord = generateRandomChord();
         setCurrentChord(newChord);
         setChordsPlayed(prev => [...prev, newChord]);
@@ -127,7 +124,6 @@ export default function Home() {
     
     return () => {
       if (interval) {
-        console.log('Čistim timer');
         clearInterval(interval);
       }
     };
