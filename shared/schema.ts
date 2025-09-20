@@ -14,6 +14,25 @@ export const CHORD_TYPES = [
   "7maj (5)"   // maj7 na 5. struni
 ] as const;
 
+// Funkcija za formatiranje akordu v kratko obliko
+export function formatChordDisplay(tone: Tone, chordType: ChordType): { main: string; string: string } {
+  const stringNumber = chordType.includes("(5)") ? "5" : "6";
+  
+  let main = tone;
+  
+  if (chordType.includes("7dur")) {
+    main += "7";
+  } else if (chordType.includes("7mol")) {
+    main += "7m";
+  } else if (chordType.includes("7maj")) {
+    main += "maj7";
+  } else if (chordType.includes("mol")) {
+    main += "m";
+  }
+  
+  return { main, string: stringNumber };
+}
+
 export type Tone = typeof TONES[number];
 export type ChordType = typeof CHORD_TYPES[number];
 

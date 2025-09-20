@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Music, Target } from "lucide-react";
 import type { Chord } from "@shared/schema";
+import { formatChordDisplay } from "@shared/schema";
 
 interface PracticeStatsProps {
   sessionDuration: number; // in seconds
@@ -69,16 +70,19 @@ export default function PracticeStats({ sessionDuration, chordsPlayed, currentSt
         <div className="mt-6">
           <h4 className="font-medium text-sm mb-3">Recent Chords</h4>
           <div className="flex flex-wrap gap-2">
-            {chordsPlayed.slice(-10).map((chord, index) => (
-              <Badge 
-                key={index} 
-                variant="outline" 
-                className="text-xs"
-                data-testid={`badge-recent-chord-${index}`}
-              >
-                {chord.tone} {chord.chordType}
-              </Badge>
-            ))}
+            {chordsPlayed.slice(-10).map((chord, index) => {
+              const formatted = formatChordDisplay(chord.tone, chord.chordType);
+              return (
+                <Badge 
+                  key={index} 
+                  variant="outline" 
+                  className="text-xs"
+                  data-testid={`badge-recent-chord-${index}`}
+                >
+                  {formatted.main} <span className="text-xs text-muted-foreground">({formatted.string})</span>
+                </Badge>
+              );
+            })}
           </div>
         </div>
       )}

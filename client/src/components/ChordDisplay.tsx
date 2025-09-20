@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Chord } from "@shared/schema";
+import { formatChordDisplay } from "@shared/schema";
 
 interface ChordDisplayProps {
   chord: Chord | null;
@@ -20,15 +21,14 @@ export default function ChordDisplay({ chord, isPlaying }: ChordDisplayProps) {
       <div className="space-y-6">
         {chord ? (
           <>
-            <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-tone">
-              {chord.tone}
+            <div className="space-y-2">
+              <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
+                {formatChordDisplay(chord.tone, chord.chordType).main}
+              </div>
+              <div className="text-lg text-muted-foreground" data-testid="text-string-number">
+                {formatChordDisplay(chord.tone, chord.chordType).string}. struna
+              </div>
             </div>
-            <Badge 
-              className={`text-lg px-4 py-2 ${getChordTypeColor(chord.chordType)}`}
-              data-testid="badge-chord-type"
-            >
-              {chord.chordType}
-            </Badge>
             {isPlaying && (
               <div className="w-4 h-4 bg-green-500 rounded-full mx-auto animate-pulse" data-testid="indicator-playing" />
             )}
