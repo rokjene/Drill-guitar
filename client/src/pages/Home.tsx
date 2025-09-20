@@ -5,7 +5,9 @@ import PracticeControls from "@/components/PracticeControls";
 import ChordTypeFilter from "@/components/ChordTypeFilter";
 import PracticeStats from "@/components/PracticeStats";
 import ThemeToggle from "@/components/ThemeToggle";
-import { TONES, CHORD_TYPES, type Chord, type ChordType } from "@shared/schema";
+import { TONES, CHORD_TYPES, type Chord, type ChordType, type PracticeSession } from "@shared/schema";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -15,6 +17,64 @@ export default function Home() {
   const [sessionStart, setSessionStart] = useState<Date | null>(null);
   const [sessionDuration, setSessionDuration] = useState(0);
   const [chordsPlayed, setChordsPlayed] = useState<Chord[]>([]);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // API funkcije
+  const createSessionMutation = useMutation({
+    mutationFn: async (sessionData: { intervalSeconds: number; selectedChordTypes: ChordType[] }) => {
+      const response = await fetch('/api/practice-sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sessionData)
+      });
+      if (!response.ok) throw new Error('Failed to create session');
+      return response.json() as Promise<PracticeSession>;
+    },
+    onSuccess: (session) => {
+      setCurrentSessionId(session.id);
+      queryClient.invalidateQueries({ queryKey: ['practice-sessions'] });
+    },
+    onError: () => {
+      toast({
+        title: "Napaka",
+        description: "Ni bilo mogoče ustvariti vadne seje",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const addChordMutation = useMutation({
+    mutationFn: async ({ sessionId, chord }: { sessionId: string; chord: Chord }) => {
+      const response = await fetch(`/api/practice-sessions/${sessionId}/chords`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(chord)
+      });
+      if (!response.ok) throw new Error('Failed to add chord');
+      return response.json();
+    },
+    onError: () => {
+      console.error('Failed to save chord to backend');
+    }
+  });
+
+  const endSessionMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const response = await fetch(`/api/practice-sessions/${sessionId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endTime: new Date() })
+      });
+      if (!response.ok) throw new Error('Failed to end session');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['practice-sessions'] });
+    }
+  });
 
   // Generate random chord from selected types
   const generateRandomChord = useCallback((): Chord => {
@@ -43,21 +103,36 @@ export default function Home() {
         const newChord = generateRandomChord();
         setCurrentChord(newChord);
         setChordsPlayed(prev => [...prev, newChord]);
+        
+        // Save to backend if session exists
+        if (currentSessionId) {
+          addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
+        }
       }
       
       interval = setInterval(() => {
         const newChord = generateRandomChord();
         setCurrentChord(newChord);
         setChordsPlayed(prev => [...prev, newChord]);
+        
+        // Save to backend if session exists
+        if (currentSessionId) {
+          addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
+        }
       }, intervalSeconds * 1000);
     }
     return () => clearInterval(interval);
-  }, [isPlaying, intervalSeconds, selectedChordTypes, generateRandomChord, currentChord]);
+  }, [isPlaying, intervalSeconds, selectedChordTypes, generateRandomChord, currentChord, currentSessionId, addChordMutation]);
 
   const handlePlay = () => {
     setIsPlaying(true);
     if (!sessionStart) {
       setSessionStart(new Date());
+      // Ustvari novo sejo na backend
+      createSessionMutation.mutate({
+        intervalSeconds,
+        selectedChordTypes
+      });
     }
   };
 
@@ -71,6 +146,12 @@ export default function Home() {
     setSessionStart(null);
     setSessionDuration(0);
     setChordsPlayed([]);
+    
+    // Končaj trenutno sejo na backend
+    if (currentSessionId) {
+      endSessionMutation.mutate(currentSessionId);
+      setCurrentSessionId(null);
+    }
   };
 
   const handleToggleChordType = (chordType: ChordType) => {
