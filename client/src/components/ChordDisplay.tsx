@@ -38,7 +38,7 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
             {/* Prikaži diagram akorda če je vklopljen in diagram obstaja */}
             {showChordDiagram && diagram && (
               <div className="pt-4" data-testid="container-chord-diagram">
-                <ChordDiagram diagram={diagram} />
+                <ChordDiagram diagram={diagram} chord={chord} />
               </div>
             )}
             

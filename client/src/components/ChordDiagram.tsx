@@ -1,12 +1,16 @@
-import { ChordDiagram as ChordDiagramType } from "@shared/schema";
+import { ChordDiagram as ChordDiagramType, Chord } from "@shared/schema";
 
 interface ChordDiagramProps {
   diagram: ChordDiagramType;
+  chord: Chord;
   className?: string;
 }
 
-export default function ChordDiagram({ diagram, className = "" }: ChordDiagramProps) {
+export default function ChordDiagram({ diagram, chord, className = "" }: ChordDiagramProps) {
   const { frets, fingers, barrePosition } = diagram;
+  
+  // Check if this is a 5th string chord
+  const isFifthStringChord = chord.chordType.includes("(5)");
   
   // Izračunaj višino grifa - upoštej tudi barre pozicijo
   const positiveFrets = frets.filter(f => f > 0);
@@ -95,13 +99,13 @@ export default function ChordDiagram({ diagram, className = "" }: ChordDiagramPr
         {/* Barre črtice (če obstajajo) */}
         {barrePosition !== undefined && barrePosition >= startFret && barrePosition < startFret + displayFrets && (
           <rect
-            x={20}
+            x={isFifthStringChord ? 20 + stringSpacing : 20}
             y={20 + (barrePosition - startFret + 0.5) * fretSpacing - 3}
-            width={5 * stringSpacing}
+            width={isFifthStringChord ? 4 * stringSpacing : 5 * stringSpacing}
             height={6}
             rx={3}
             fill="currentColor"
-            className="text-foreground opacity-30"
+            className="text-foreground opacity-70"
           />
         )}
         
