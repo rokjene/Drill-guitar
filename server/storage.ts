@@ -1,37 +1,57 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { type PracticeSession, type InsertPracticeSession, type Chord } from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
+// CRUD metode za vadne seje
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getPracticeSession(id: string): Promise<PracticeSession | undefined>;
+  createPracticeSession(session: InsertPracticeSession): Promise<PracticeSession>;
+  updatePracticeSession(id: string, update: Partial<PracticeSession>): Promise<PracticeSession | undefined>;
+  getAllPracticeSessions(): Promise<PracticeSession[]>;
+  addChordToSession(sessionId: string, chord: Chord): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private sessions: Map<string, PracticeSession>;
 
   constructor() {
-    this.users = new Map();
+    this.sessions = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getPracticeSession(id: string): Promise<PracticeSession | undefined> {
+    return this.sessions.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createPracticeSession(sessionData: InsertPracticeSession): Promise<PracticeSession> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const session: PracticeSession = {
+      id,
+      startTime: new Date(),
+      chordsPlayed: [],
+      ...sessionData
+    };
+    this.sessions.set(id, session);
+    return session;
+  }
+
+  async updatePracticeSession(id: string, update: Partial<PracticeSession>): Promise<PracticeSession | undefined> {
+    const session = this.sessions.get(id);
+    if (!session) return undefined;
+    
+    const updatedSession = { ...session, ...update };
+    this.sessions.set(id, updatedSession);
+    return updatedSession;
+  }
+
+  async getAllPracticeSessions(): Promise<PracticeSession[]> {
+    return Array.from(this.sessions.values());
+  }
+
+  async addChordToSession(sessionId: string, chord: Chord): Promise<void> {
+    const session = this.sessions.get(sessionId);
+    if (session) {
+      session.chordsPlayed.push(chord);
+      this.sessions.set(sessionId, session);
+    }
   }
 }
 
