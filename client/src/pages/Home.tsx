@@ -214,7 +214,7 @@ export default function Home() {
             {/* Diagram Settings */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Nastavitve prikaza</CardTitle>
+                <CardTitle className="text-lg">Display Settings</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center space-x-2">
@@ -225,7 +225,7 @@ export default function Home() {
                     data-testid="checkbox-show-diagram"
                   />
                   <Label htmlFor="show-diagram" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Prikaži prijem akorda
+                    Show chord diagram
                   </Label>
                 </div>
               </CardContent>

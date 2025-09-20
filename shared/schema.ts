@@ -40,7 +40,7 @@ export function getChordDiagram(tone: Tone, chordType: ChordType): ChordDiagram 
   
   // Izračunaj offset glede na ton
   const toneIndex = TONES.indexOf(tone);
-  const baseTone = chordType.includes("(5)") ? "A" : "E"; // 5. struna = A, 6. struna = E
+  const baseTone = chordType.includes("(5)") ? "A" : "E"; // 5. string = A, 6. string = E
   const baseIndex = TONES.indexOf(baseTone as Tone);
   const offset = (toneIndex - baseIndex + 12) % 12;
   
@@ -51,10 +51,10 @@ export function getChordDiagram(tone: Tone, chordType: ChordType): ChordDiagram 
   const transposedFrets = pattern.frets.map(fret => {
     if (fret === -1) return fret; // ne igramo strune
     if (fret === 0 && transposedBarrePosition !== undefined) {
-      // 0 v pattern pomeni "barre fret", ne odprta struna
+      // 0 v pattern pomeni "barre fret", ne odprta string
       return transposedBarrePosition;
     }
-    if (fret === 0) return fret; // resnično odprta struna (samo če ni barre)
+    if (fret === 0) return fret; // resnično odprta string (samo če ni barre)
     return fret + offset;
   });
   

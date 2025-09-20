@@ -132,7 +132,7 @@ export default function ChordDiagram({ diagram, className = "" }: ChordDiagramPr
               </g>
             );
           } else if (fret === 0) {
-            // Odprta struna (O)
+            // Odprta string (O)
             return (
               <circle
                 key={`finger-${stringIndex}`}
@@ -146,7 +146,7 @@ export default function ChordDiagram({ diagram, className = "" }: ChordDiagramPr
               />
             );
           } else if (fret >= startFret && fret < startFret + displayFrets) {
-            // Pritisnjena struna - ne prikaži kroga če je na barre poziciji
+            // Pritisnjena string - ne prikaži kroga če je na barre poziciji
             if (barrePosition !== undefined && fret === barrePosition) {
               return null; // Barre bo že prikazan z barrejem
             }

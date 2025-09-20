@@ -31,7 +31,7 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
                 {formatChordDisplay(chord.tone, chord.chordType).main}
               </div>
               <div className="text-lg text-muted-foreground" data-testid="text-string-number">
-                {formatChordDisplay(chord.tone, chord.chordType).string}. struna
+                {formatChordDisplay(chord.tone, chord.chordType).string}. string
               </div>
             </div>
             
