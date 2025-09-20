@@ -85,20 +85,6 @@ export default function Home() {
     return { tone: randomTone, chordType: randomChordType };
   }, [selectedChordTypes]);
 
-  // Ustvari prvi akord ob zagonu prakse
-  useEffect(() => {
-    if (isPlaying && selectedChordTypes.length > 0 && !currentChord) {
-      const newChord = generateRandomChord();
-      setCurrentChord(newChord);
-      setChordsPlayed([newChord]);
-      
-      // Shrani v backend samo če imamo session
-      if (currentSessionId && addChordMutation) {
-        addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
-      }
-    }
-  }, [isPlaying, selectedChordTypes, currentChord, generateRandomChord, currentSessionId, addChordMutation]);
-
   // Timer for session duration
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -110,26 +96,42 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [isPlaying, sessionStart]);
 
-  // Timer for chord changes
+  // Timer for chord changes - preprosta in stabilna implementacija
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
     if (isPlaying && selectedChordTypes.length > 0) {
-      // Nastavi interval za periodične menjave akordov
+      console.log('Nastavljam timer za menjavo akordov, interval:', intervalSeconds, 'sekund');
+      
+      // Ustvari prvi akord takoj
+      const firstChord = generateRandomChord();
+      setCurrentChord(firstChord);
+      setChordsPlayed([firstChord]);
+      
+      if (currentSessionId) {
+        addChordMutation.mutate({ sessionId: currentSessionId, chord: firstChord });
+      }
+      
+      // Nastavi interval za nadaljnje menjave
       interval = setInterval(() => {
+        console.log('Menjam akord...');
         const newChord = generateRandomChord();
         setCurrentChord(newChord);
         setChordsPlayed(prev => [...prev, newChord]);
         
-        // Shrani v backend samo če imamo session
-        if (currentSessionId && addChordMutation) {
+        if (currentSessionId) {
           addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
         }
       }, intervalSeconds * 1000);
     }
     
-    return () => clearInterval(interval);
-  }, [isPlaying, intervalSeconds, generateRandomChord, currentSessionId, addChordMutation]);
+    return () => {
+      if (interval) {
+        console.log('Čistim timer');
+        clearInterval(interval);
+      }
+    };
+  }, [isPlaying, intervalSeconds]);
 
   const handlePlay = () => {
     setIsPlaying(true);
