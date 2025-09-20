@@ -45,8 +45,8 @@ export default function Home() {
     },
     onError: () => {
       toast({
-        title: "Napaka",
-        description: "Ni bilo mogoče ustvariti vadne seje",
+        title: "Error",
+        description: "Failed to create practice session",
         variant: "destructive"
       });
     }
@@ -188,9 +188,6 @@ export default function Home() {
               <h1 className="text-xl font-display font-bold" data-testid="text-app-title">
                 Guitar Barre Chord Practice
               </h1>
-              <p className="text-sm text-muted-foreground">
-                Vadba barre akordov
-              </p>
             </div>
           </div>
           <ThemeToggle />
