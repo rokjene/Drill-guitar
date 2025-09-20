@@ -94,22 +94,24 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [isPlaying, sessionStart]);
 
-  // Timer for chord changes
+  // Timer for chord changes - ustvari nov akord takoj ob zagonu
+  useEffect(() => {
+    if (isPlaying && selectedChordTypes.length > 0 && !currentChord) {
+      const newChord = generateRandomChord();
+      setCurrentChord(newChord);
+      setChordsPlayed(prev => [...prev, newChord]);
+      
+      // Save to backend if session exists
+      if (currentSessionId) {
+        addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
+      }
+    }
+  }, [isPlaying, selectedChordTypes, currentChord, generateRandomChord, currentSessionId, addChordMutation]);
+
+  // Timer for periodic chord changes
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (isPlaying && selectedChordTypes.length > 0) {
-      // Generate first chord immediately
-      if (!currentChord) {
-        const newChord = generateRandomChord();
-        setCurrentChord(newChord);
-        setChordsPlayed(prev => [...prev, newChord]);
-        
-        // Save to backend if session exists
-        if (currentSessionId) {
-          addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
-        }
-      }
-      
       interval = setInterval(() => {
         const newChord = generateRandomChord();
         setCurrentChord(newChord);
@@ -122,7 +124,7 @@ export default function Home() {
       }, intervalSeconds * 1000);
     }
     return () => clearInterval(interval);
-  }, [isPlaying, intervalSeconds, selectedChordTypes, generateRandomChord, currentChord, currentSessionId, addChordMutation]);
+  }, [isPlaying, intervalSeconds, selectedChordTypes, generateRandomChord, currentSessionId, addChordMutation]);
 
   const handlePlay = () => {
     setIsPlaying(true);
