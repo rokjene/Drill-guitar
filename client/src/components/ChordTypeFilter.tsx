@@ -13,6 +13,8 @@ export default function ChordTypeFilter({ selectedChordTypes, onToggleChordType 
     const descriptions: Record<ChordType, string> = {
       "dur (6)": "Barre major 6th string",
       "mol (6)": "Barre minor 6th string", 
+      "dur (5)": "Barre major 5th string",
+      "mol (5)": "Barre minor 5th string",
       "7dur (6)": "Dominant 7th 6th string",
       "7mol (6)": "Minor 7th 6th string",
       "7maj (6)": "Major 7th 6th string",
