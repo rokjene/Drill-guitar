@@ -84,45 +84,55 @@ export interface ChordDiagram {
 export const CHORD_PATTERNS: Record<string, ChordDiagram> = {
   // Patrones basados en 6ta cuerda
   "dur (6)": {
-    frets: [0, 0, 2, 2, 2, 0], // barre + forma E mayor
-    fingers: [1, 1, 3, 4, 2, 1],
+    frets: [0, 2, 2, 1, 0, 0], // barre + forma E mayor
+    fingers: [1, 3, 4, 2, 1, 1],
     barrePosition: 0
   },
   "mol (6)": {
-    frets: [0, 0, 2, 2, 1, 0], // barre + forma Em
-    fingers: [1, 1, 3, 4, 2, 1],
+    frets: [0, 2, 2, 0, 0, 0], // barre + forma Em
+    fingers: [1, 3, 4, 1, 1, 1],
     barrePosition: 0
   },
   "7dur (6)": {
-    frets: [0, 0, 2, 0, 2, 0], // barre + forma E7
-    fingers: [1, 1, 3, 1, 2, 1],
+    frets: [0, 2, 0, 1, 0, 0], // barre + forma E7
+    fingers: [1, 3, 1, 2, 1, 1],
     barrePosition: 0
   },
   "7mol (6)": {
-    frets: [0, 0, 2, 0, 1, 0], // barre + forma Em7
-    fingers: [1, 1, 2, 1, 1, 1],
+    frets: [0, 2, 0, 0, 0, 0], // barre + forma Em7
+    fingers: [1, 2, 1, 1, 1, 1],
     barrePosition: 0
   },
   "7maj (6)": {
-    frets: [0, 2, 2, 1, 0, 0], // barre + forma Emaj7
-    fingers: [1, 3, 4, 2, 1, 1],
+    frets: [0, 2, 1, 1, 0, 0], // barre + forma Emaj7
+    fingers: [1, 3, 2, 2, 1, 1],
     barrePosition: 0
   },
   
   // Patrones basados en 5ta cuerda
+  "dur (5)": {
+    frets: [-1, 0, 2, 2, 2, 0], // barre + forma A mayor
+    fingers: [null, 1, 3, 4, 2, 1],
+    barrePosition: 0
+  },
+  "mol (5)": {
+    frets: [-1, 0, 2, 2, 1, 0], // barre + forma Am
+    fingers: [null, 1, 3, 4, 2, 1],
+    barrePosition: 0
+  },
   "7dur (5)": {
-    frets: [-1, 0, 2, 0, 2, 0], // A7 forma
+    frets: [-1, 0, 2, 0, 1, 0], // A7 forma
     fingers: [null, 1, 3, 1, 2, 1],
     barrePosition: 0
   },
   "7mol (5)": {
-    frets: [-1, 0, 2, 0, 1, 0], // Am7 forma
+    frets: [-1, 0, 2, 0, 1, 0], // Am7 forma  
     fingers: [null, 1, 2, 1, 1, 1],
     barrePosition: 0
   },
   "7maj (5)": {
-    frets: [-1, 2, 2, 1, 0, 0], // Amaj7 forma
-    fingers: [null, 3, 4, 2, 1, 1],
+    frets: [-1, 0, 2, 1, 1, 0], // Amaj7 forma
+    fingers: [null, 1, 3, 2, 2, 1],
     barrePosition: 0
   }
 };
