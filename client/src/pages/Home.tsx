@@ -5,6 +5,9 @@ import PracticeControls from "@/components/PracticeControls";
 import ChordTypeFilter from "@/components/ChordTypeFilter";
 import PracticeStats from "@/components/PracticeStats";
 import ThemeToggle from "@/components/ThemeToggle";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { TONES, CHORD_TYPES, type Chord, type ChordType, type PracticeSession } from "@shared/schema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +21,7 @@ export default function Home() {
   const [sessionDuration, setSessionDuration] = useState(0);
   const [chordsPlayed, setChordsPlayed] = useState<Chord[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  const [showChordDiagram, setShowChordDiagram] = useState(false);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -207,6 +211,26 @@ export default function Home() {
               onIntervalChange={setIntervalSeconds}
             />
             
+            {/* Diagram Settings */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Nastavitve prikaza</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="show-diagram"
+                    checked={showChordDiagram}
+                    onCheckedChange={setShowChordDiagram}
+                    data-testid="checkbox-show-diagram"
+                  />
+                  <Label htmlFor="show-diagram" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    Prikaži prijem akorda
+                  </Label>
+                </div>
+              </CardContent>
+            </Card>
+
             <ChordTypeFilter
               selectedChordTypes={selectedChordTypes}
               onToggleChordType={handleToggleChordType}
