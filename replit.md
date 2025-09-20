@@ -42,6 +42,7 @@ Preferred communication style: Simple, everyday language.
 - **Timer System**: Configurable intervals (1-10 seconds) with visual countdown
 - **Session Tracking**: Start/stop functionality with persistent session storage
 - **Statistics**: Real-time tracking of practice duration, chords played, and unique chord count
+- **Chord Diagrams**: Optional visual guitar fingering diagrams with SVG rendering of guitar neck, fret positions, barre lines, and finger numbers
 
 ### Development Workflow
 - **Type Safety**: Shared TypeScript schemas between frontend and backend
