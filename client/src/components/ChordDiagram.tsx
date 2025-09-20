@@ -8,10 +8,31 @@ interface ChordDiagramProps {
 export default function ChordDiagram({ diagram, className = "" }: ChordDiagramProps) {
   const { frets, fingers, barrePosition } = diagram;
   
-  // Izračunaj višino grifa
-  const maxFret = Math.max(...frets.filter(f => f > 0));
-  const minFret = Math.min(...frets.filter(f => f > 0));
-  const displayFrets = Math.max(4, maxFret - minFret + 1);
+  // Izračunaj višino grifa - upoštej tudi barre pozicijo
+  const positiveFrets = frets.filter(f => f > 0);
+  
+  // Zaščita za prazen positiveFrets array
+  let maxFret, minPositiveFret;
+  if (positiveFrets.length > 0) {
+    maxFret = Math.max(...positiveFrets);
+    minPositiveFret = Math.min(...positiveFrets);
+  } else if (barrePosition !== undefined && barrePosition > 0) {
+    // Če ni pozitivnih fret-ov, ampak je barre, uporabi barre pozicijo
+    maxFret = minPositiveFret = barrePosition;
+  } else {
+    // Privzeto za odprte akorde
+    maxFret = minPositiveFret = 1;
+  }
+  
+  // Vključi barre pozicijo v izračun
+  const minFret = barrePosition !== undefined && barrePosition > 0 
+    ? Math.min(minPositiveFret, barrePosition)
+    : minPositiveFret;
+  const maxDisplayFret = barrePosition !== undefined && barrePosition > 0
+    ? Math.max(maxFret, barrePosition)
+    : maxFret;
+    
+  const displayFrets = Math.max(4, maxDisplayFret - minFret + 1);
   const startFret = minFret > 1 ? minFret : 1;
   
   // Velikosti
@@ -125,7 +146,11 @@ export default function ChordDiagram({ diagram, className = "" }: ChordDiagramPr
               />
             );
           } else if (fret >= startFret && fret < startFret + displayFrets) {
-            // Pritisnjena struna
+            // Pritisnjena struna - ne prikaži kroga če je na barre poziciji
+            if (barrePosition !== undefined && fret === barrePosition) {
+              return null; // Barre bo že prikazan z barrejem
+            }
+            
             const fretPosition = fret - startFret;
             const fingerNumber = fingers[stringIndex];
             

@@ -239,7 +239,7 @@ export default function Home() {
 
           {/* Center Column - Chord Display */}
           <div className="flex items-center justify-center">
-            <ChordDisplay chord={currentChord} isPlaying={isPlaying} />
+            <ChordDisplay chord={currentChord} isPlaying={isPlaying} showChordDiagram={showChordDiagram} />
           </div>
 
           {/* Right Column - Statistics */}

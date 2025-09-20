@@ -44,16 +44,24 @@ export function getChordDiagram(tone: Tone, chordType: ChordType): ChordDiagram 
   const baseIndex = TONES.indexOf(baseTone as Tone);
   const offset = (toneIndex - baseIndex + 12) % 12;
   
-  // Transposej vzorec
+  // Izračunaj transpozicijon barre pozicijo
+  const transposedBarrePosition = pattern.barrePosition !== undefined ? pattern.barrePosition + offset : undefined;
+  
+  // Transposej vzorec - 0 v pattern pomeni "na istem fretu kot barre"
   const transposedFrets = pattern.frets.map(fret => {
-    if (fret === -1 || fret === 0) return fret; // ne igramo ali odprta struna
+    if (fret === -1) return fret; // ne igramo strune
+    if (fret === 0 && transposedBarrePosition !== undefined) {
+      // 0 v pattern pomeni "barre fret", ne odprta struna
+      return transposedBarrePosition;
+    }
+    if (fret === 0) return fret; // resnično odprta struna (samo če ni barre)
     return fret + offset;
   });
   
   return {
     frets: transposedFrets,
     fingers: pattern.fingers,
-    barrePosition: pattern.barrePosition !== undefined ? pattern.barrePosition + offset : undefined
+    barrePosition: transposedBarrePosition
   };
 }
 

@@ -1,20 +1,25 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Chord } from "@shared/schema";
-import { formatChordDisplay } from "@shared/schema";
+import { formatChordDisplay, getChordDiagram } from "@shared/schema";
+import ChordDiagram from "./ChordDiagram";
 
 interface ChordDisplayProps {
   chord: Chord | null;
   isPlaying: boolean;
+  showChordDiagram?: boolean;
 }
 
-export default function ChordDisplay({ chord, isPlaying }: ChordDisplayProps) {
+export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false }: ChordDisplayProps) {
   const getChordTypeColor = (chordType: string) => {
     if (chordType.includes("dur")) return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200";
     if (chordType.includes("mol")) return "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200";
     if (chordType.includes("7")) return "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200";
     return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200";
   };
+
+  // Izračunaj diagram za trenutni akord
+  const diagram = chord ? getChordDiagram(chord.tone, chord.chordType) : null;
 
   return (
     <Card className="w-full max-w-md mx-auto p-12 text-center">
@@ -29,6 +34,14 @@ export default function ChordDisplay({ chord, isPlaying }: ChordDisplayProps) {
                 {formatChordDisplay(chord.tone, chord.chordType).string}. struna
               </div>
             </div>
+            
+            {/* Prikaži diagram akorda če je vklopljen in diagram obstaja */}
+            {showChordDiagram && diagram && (
+              <div className="pt-4" data-testid="container-chord-diagram">
+                <ChordDiagram diagram={diagram} />
+              </div>
+            )}
+            
             {isPlaying && (
               <div className="w-4 h-4 bg-green-500 rounded-full mx-auto animate-pulse" data-testid="indicator-playing" />
             )}
