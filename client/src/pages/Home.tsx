@@ -8,7 +8,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { TONES, CHORD_TYPES, type Chord, type ChordType, type PracticeSession } from "@shared/schema";
+import { TONES, CHORD_TYPES, type Chord, type ChordType, type PracticeSession, getChordDiagram } from "@shared/schema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
@@ -22,6 +22,7 @@ export default function Home() {
   const [chordsPlayed, setChordsPlayed] = useState<Chord[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [showChordDiagram, setShowChordDiagram] = useState(false);
+  const [excludeHighFrets, setExcludeHighFrets] = useState(true);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -84,10 +85,40 @@ export default function Home() {
 
   // Generate random chord from selected types
   const generateRandomChord = useCallback((): Chord => {
+    let attempts = 0;
+    const maxAttempts = 100; // Prevent infinite loop
+    
+    while (attempts < maxAttempts) {
+      const randomTone = TONES[Math.floor(Math.random() * TONES.length)];
+      const randomChordType = selectedChordTypes[Math.floor(Math.random() * selectedChordTypes.length)];
+      const chord = { tone: randomTone, chordType: randomChordType };
+      
+      // If excludeHighFrets is disabled, return any chord
+      if (!excludeHighFrets) {
+        return chord;
+      }
+      
+      // Check if chord is beyond 9th fret
+      const diagram = getChordDiagram(chord.tone, chord.chordType);
+      if (diagram) {
+        const maxFret = Math.max(...diagram.frets.filter(f => f > 0));
+        const barreMax = diagram.barrePosition || 0;
+        const highestFret = Math.max(maxFret, barreMax);
+        
+        // If chord is below 9th fret, return it
+        if (highestFret < 9) {
+          return chord;
+        }
+      }
+      
+      attempts++;
+    }
+    
+    // Fallback: return any chord if we can't find a suitable one
     const randomTone = TONES[Math.floor(Math.random() * TONES.length)];
     const randomChordType = selectedChordTypes[Math.floor(Math.random() * selectedChordTypes.length)];
     return { tone: randomTone, chordType: randomChordType };
-  }, [selectedChordTypes]);
+  }, [selectedChordTypes, excludeHighFrets]);
 
   // Timer for session duration
   useEffect(() => {
@@ -131,7 +162,7 @@ export default function Home() {
         clearInterval(interval);
       }
     };
-  }, [isPlaying, intervalSeconds]);
+  }, [isPlaying, intervalSeconds, generateRandomChord, currentSessionId]);
 
   const handlePlay = () => {
     setIsPlaying(true);
@@ -214,16 +245,29 @@ export default function Home() {
                 <CardTitle className="text-lg">Display Settings</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="show-diagram"
-                    checked={showChordDiagram}
-                    onCheckedChange={(checked) => setShowChordDiagram(checked === true)}
-                    data-testid="checkbox-show-diagram"
-                  />
-                  <Label htmlFor="show-diagram" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Show chord diagram
-                  </Label>
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="show-diagram"
+                      checked={showChordDiagram}
+                      onCheckedChange={(checked) => setShowChordDiagram(checked === true)}
+                      data-testid="checkbox-show-diagram"
+                    />
+                    <Label htmlFor="show-diagram" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                      Show chord diagram
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="exclude-high-frets"
+                      checked={excludeHighFrets}
+                      onCheckedChange={(checked) => setExcludeHighFrets(checked === true)}
+                      data-testid="checkbox-exclude-high-frets"
+                    />
+                    <Label htmlFor="exclude-high-frets" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                      Don't show chords from 9th fret onwards
+                    </Label>
+                  </div>
                 </div>
               </CardContent>
             </Card>
