@@ -150,13 +150,26 @@ export default function ChordDiagram({ diagram, chord, className = "" }: ChordDi
               />
             );
           } else if (fret >= startFret && fret < startFret + displayFrets) {
-            // Pritisnjena string - ne prikaži kroga če je na barre poziciji
-            if (barrePosition !== undefined && fret === barrePosition) {
-              return null; // Barre bo že prikazan z barrejem
-            }
-            
             const fretPosition = fret - startFret;
             const fingerNumber = fingers[stringIndex];
+            
+            // Če je na barre poziciji, prikaži finger number z belo barvo na temni barre črtici
+            if (barrePosition !== undefined && fret === barrePosition) {
+              return fingerNumber ? (
+                <text
+                  key={`finger-${stringIndex}`}
+                  x={20 + stringIndex * stringSpacing}
+                  y={20 + (fretPosition + 0.5) * fretSpacing + 1}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  className="text-xs font-bold"
+                  fill="white"
+                  style={{ fontSize: '12px', fontWeight: 'bold' }}
+                >
+                  {fingerNumber}
+                </text>
+              ) : null;
+            }
             
             return (
               <g key={`finger-${stringIndex}`}>
