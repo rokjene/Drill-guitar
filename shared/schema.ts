@@ -6,6 +6,8 @@ export const TONES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#"
 export const CHORD_TYPES = [
   "dur (6)",   // barre dur na 6. struni
   "mol (6)",   // barre mol na 6. struni
+  "dur (5)",   // barre dur na 5. struni
+  "mol (5)",   // barre mol na 5. struni
   "7dur (6)",  // dominantni 7 na 6. struni
   "7mol (6)",  // mol7 na 6. struni
   "7maj (6)",  // maj7 na 6. struni
