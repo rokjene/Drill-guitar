@@ -221,7 +221,7 @@ export default function Home() {
                   <Checkbox
                     id="show-diagram"
                     checked={showChordDiagram}
-                    onCheckedChange={setShowChordDiagram}
+                    onCheckedChange={(checked) => setShowChordDiagram(checked === true)}
                     data-testid="checkbox-show-diagram"
                   />
                   <Label htmlFor="show-diagram" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
