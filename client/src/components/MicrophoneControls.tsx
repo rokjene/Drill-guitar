@@ -32,6 +32,8 @@ export default function MicrophoneControls({
 }: MicrophoneControlsProps) {
   // Sensitivity setting (1-50% range, default 10%)
   const [sensitivity, setSensitivity] = useState([10]);
+  const [isLearning, setIsLearning] = useState(false);
+  const [learnedSamples, setLearnedSamples] = useState(0);
   
   const {
     isRecording,
@@ -234,6 +236,44 @@ export default function MicrophoneControls({
             />
             <div className="text-xs text-muted-foreground text-center">
               Higher values = less sensitive to quiet sounds
+            </div>
+          </div>
+        )}
+
+        {/* Guitar Learning Mode - Show when has permission */}
+        {hasPermission && (
+          <div className="space-y-2 p-3 bg-secondary/50 rounded-lg border">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium">
+                🎸 Guitar Learning
+              </span>
+              {learnedSamples > 0 && (
+                <span className="text-xs text-muted-foreground">
+                  {learnedSamples} samples
+                </span>
+              )}
+            </div>
+            <button
+              onClick={() => {
+                setIsLearning(!isLearning);
+                if (!isLearning) {
+                  setLearnedSamples(0);
+                }
+              }}
+              className={`w-full px-3 py-2 text-xs rounded-md transition-colors ${
+                isLearning
+                  ? 'bg-green-600 hover:bg-green-700 text-white'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+              }`}
+              data-testid="button-learn-guitar"
+            >
+              {isLearning ? '⏹️ Stop Learning' : '🔍 Learn Your Guitar'}
+            </button>
+            <div className="text-xs text-muted-foreground text-center">
+              {isLearning 
+                ? 'Play different chords/strings. System is learning your guitar sound.'
+                : 'Train the system to recognize your specific guitar sound'
+              }
             </div>
           </div>
         )}

@@ -404,12 +404,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       if (Math.random() < 0.05) { // Log occasionally to confirm blocking
         console.log('🚫 Non-guitar sound BLOCKED (keyboard hit/voice)');
       }
-      // DO NOT trigger any chord detection OR state changes for non-guitar sounds
-      // Animation loop continues but no attack processing or state changes
-      if (mediaStreamRef.current && analyserRef.current) {
-        animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
-      }
-      return; // COMPLETELY exit - no setDetectedChord calls for non-guitar
+      // Do not trigger chord detection for non-guitar sounds, but continue normal flow
     } else if (avgRms < 0.01) {
       // Clear detection when sound level drops significantly
       setDetectedChord(null);
