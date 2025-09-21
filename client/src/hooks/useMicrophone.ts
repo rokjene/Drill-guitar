@@ -58,7 +58,6 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const silenceThresholdRef = useRef<number>(0.005);
   const lastSilenceTimeRef = useRef<number>(0);
   const sensitivityThresholdRef = useRef<number>(0.10); // Default 10%
-  const previousWasGuitarRef = useRef<boolean>(false);
 
   // Check for microphone permission on mount
   useEffect(() => {
@@ -392,7 +391,6 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       console.log('🎸 Guitar attack detected! Triggering chord detection');
       lastAttackTimeRef.current = now;
       lastAttackDetectionTimeRef.current = now; // Update detection time
-      previousWasGuitarRef.current = true; // Mark that we detected guitar
       
       try {
         const chordResult = detectChord(analyserRef.current, 0.1); // Lower threshold on confirmed guitar attacks
@@ -413,11 +411,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       }
       return; // COMPLETELY exit - no setDetectedChord calls for non-guitar
     } else if (avgRms < 0.01) {
-      // Clear detection when sound level drops significantly (only for guitar)
-      if (isGuitarSound || previousWasGuitarRef.current) {
-        setDetectedChord(null);
-        previousWasGuitarRef.current = false;
-      }
+      // Clear detection when sound level drops significantly
+      setDetectedChord(null);
     }
     
     previousRmsRef.current = rms;
