@@ -52,6 +52,9 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const rmsHistoryRef = useRef<number[]>([]);
   const lastAttackTimeRef = useRef<number>(0);
   const frequencyBinsRef = useRef<Uint8Array | null>(null);
+  const peakHistoryRef = useRef<number[]>([]);
+  const silenceThresholdRef = useRef<number>(0.005);
+  const lastSilenceTimeRef = useRef<number>(0);
 
   // Check for microphone permission on mount
   useEffect(() => {
@@ -210,11 +213,40 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const hasBalancedMids = avgMid > 15; // Guitar has mid-range harmonics
     const whistleScore = avgWhistle / Math.max(avgBass + avgMid, 1); // Ratio of whistle energy to low/mid
     
-    // More aggressive whistle detection
-    const isLikelyWhistle = whistleScore > 2.5 && avgBass < 20;
-    const isLikelyVoice = avgWhistle > 50 && avgBass < 15 && avgMid < 25;
+    // Calculate spectral centroid (frequency center of mass) to distinguish tonal vs noisy sounds
+    let weightedSum = 0;
+    let magnitudeSum = 0;
+    for (let i = 1; i < frequencyData.length; i++) {
+      const frequency = i * binSize;
+      const magnitude = frequencyData[i];
+      weightedSum += frequency * magnitude;
+      magnitudeSum += magnitude;
+    }
+    const spectralCentroid = magnitudeSum > 0 ? weightedSum / magnitudeSum : 0;
     
-    const isGuitarLike = hasBass && hasBalancedMids && !isLikelyWhistle && !isLikelyVoice;
+    // More aggressive whistle and voice detection
+    const isLikelyWhistle = (
+      whistleScore > 2.0 && 
+      avgBass < 15 && 
+      spectralCentroid > 1500 && 
+      spectralCentroid < 3500
+    );
+    
+    const isLikelyVoice = (
+      avgWhistle > 40 && 
+      avgBass < 12 && 
+      avgMid < 30 && 
+      spectralCentroid > 800
+    );
+    
+    // Guitar should have strong fundamentals (bass), rich harmonics (mid), and lower spectral centroid
+    const isGuitarLike = (
+      hasBass && 
+      hasBalancedMids && 
+      !isLikelyWhistle && 
+      !isLikelyVoice && 
+      spectralCentroid < 1200
+    );
     
     // Debug logging (uncomment for troubleshooting)
     if (avgBass > 10 || avgMid > 10) { // Only log when there's meaningful signal
@@ -264,10 +296,28 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     setAudioLevel(rms);
     
-    // Attack detection: Look for rapid increases in amplitude
+    // Basic execution check
+    if (Math.random() < 0.01) { // Log 1% of frames to confirm execution
+      console.log('📊 Audio Update:', rms.toFixed(3));
+    }
+    
+    // Simplified attack detection with silence tracking
     const previousRms = previousRmsRef.current;
     const rmsIncrease = rms - previousRms;
-    const isAttack = rmsIncrease > 0.015 && rms > 0.025; // More sensitive attack detection
+    
+    // Track silence periods - reset when quiet
+    if (rms < 0.005) {
+      lastSilenceTimeRef.current = now;
+    }
+    
+    const timeSinceSilence = now - lastSilenceTimeRef.current;
+    
+    // Simple attack detection: significant amplitude increase
+    const isAttack = (
+      rmsIncrease > 0.02 && 
+      rms > 0.03 && 
+      timeSinceSilence < 1000 // Had silence within last second
+    );
     
     // Update RMS history for smoothing
     rmsHistoryRef.current.push(rms);
@@ -283,10 +333,22 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     // Only detect chords on guitar attacks with minimum interval
     const timeSinceLastAttack = now - lastAttackTimeRef.current;
-    const minAttackInterval = 100; // 100ms minimum between attacks (allows 10 strums per second)
+    const minAttackInterval = 300; // 300ms minimum between attacks for stability
+    
+    // Debug logging for attack detection (more frequent for troubleshooting)
+    if (rms > 0.01 && Math.random() < 0.05) { // Log 5% of frames when there's audio
+      console.log('🔍 Audio Analysis:', {
+        isAttack,
+        isGuitarLike,
+        rms: rms.toFixed(3),
+        rmsIncrease: rmsIncrease.toFixed(3),
+        timeSinceSilence: timeSinceSilence.toFixed(0),
+        timeSinceLastAttack: timeSinceLastAttack.toFixed(0)
+      });
+    }
     
     if (isAttack && isGuitarLike && timeSinceLastAttack > minAttackInterval && analyserRef.current) {
-      console.log('🎸 Guitar attack detected! RMS:', rms.toFixed(4), 'Increase:', rmsIncrease.toFixed(4));
+      console.log('🎸 Guitar attack detected! Triggering chord detection');
       lastAttackTimeRef.current = now;
       
       try {
@@ -298,7 +360,9 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       }
     } else if (!isGuitarLike && rms > 0.01) {
       // Clear chord detection for non-guitar sounds (like whistling)
-      console.log('🚫 Non-guitar sound detected (likely whistling/voice), ignoring');
+      if (Math.random() < 0.1) { // Log only occasionally to avoid spam
+        console.log('🚫 Non-guitar sound detected, ignoring');
+      }
       setDetectedChord(null);
     } else if (avgRms < 0.01) {
       // Clear detection when sound level drops significantly
