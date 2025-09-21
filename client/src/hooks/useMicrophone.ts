@@ -57,7 +57,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const peakHistoryRef = useRef<number[]>([]);
   const silenceThresholdRef = useRef<number>(0.005);
   const lastSilenceTimeRef = useRef<number>(0);
-  const sensitivityThresholdRef = useRef<number>(0.005); // Default 0.5% - much more sensitive
+  const sensitivityThresholdRef = useRef<number>(0.20); // Default 20% audio level
 
   // Check for microphone permission on mount
   useEffect(() => {
@@ -106,7 +106,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
 
   const setSensitivity = useCallback((value: number) => {
     sensitivityThresholdRef.current = value;
-    console.log('Sensitivity threshold set to:', (value * 100).toFixed(1) + '%');
+    console.log('Sensitivity threshold set to:', Math.round(value * 100) + '%');
   }, []);
 
   const requestPermission = useCallback(async (): Promise<boolean> => {
@@ -209,14 +209,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
     lastUpdateTimeRef.current = now;
 
-    // Get both time-domain and frequency data
+    // Get time-domain data for audio level
     analyserRef.current.getByteTimeDomainData(dataArrayRef.current);
-    
-    // Initialize frequency data array if needed
-    if (!frequencyBinsRef.current) {
-      frequencyBinsRef.current = new Uint8Array(analyserRef.current.frequencyBinCount);
-    }
-    analyserRef.current.getByteFrequencyData(frequencyBinsRef.current);
     
     // Calculate RMS (Root Mean Square) from time-domain data
     let sum = 0;
@@ -229,94 +223,27 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     // ALWAYS update audio level in UI regardless of sensitivity
     setAudioLevel(rms);
     
-    // MINIMUM VOLUME GATE - Check sensitivity BEFORE doing any attack detection
-    if (rms < sensitivityThresholdRef.current) {
-      // Too quiet for chord detection - skip attack analysis but continue audio level updates
-      // Continue animation loop if recording stream is active
-      if (mediaStreamRef.current && analyserRef.current) {
-        animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
+    // Audio level threshold detection with release
+    if (rms >= sensitivityThresholdRef.current) {
+      // Check minimum time interval to prevent rapid triggers
+      const timeSinceLastDetection = now - lastAttackDetectionTimeRef.current;
+      if (timeSinceLastDetection > 300) { // 300ms minimum between detections
+        console.log('🎸 Audio level trigger! Level:', Math.round(rms * 100) + '% >= ' + Math.round(sensitivityThresholdRef.current * 100) + '%');
+        lastAttackDetectionTimeRef.current = now;
+        
+        try {
+          const chordResult = detectChord(analyserRef.current, 0.1);
+          console.log('🎵 Detected chord:', chordResult);
+          setDetectedChord(chordResult);
+        } catch (error) {
+          console.error('Chord detection error:', error);
+        }
       }
-      return; // Exit early, don't do attack detection
-    }
-    
-    // Simplified attack detection with silence tracking
-    const previousRms = previousRmsRef.current;
-    const rmsIncrease = rms - previousRms;
-    
-    // Track silence periods - reset when quiet
-    if (rms < 0.005) {
-      lastSilenceTimeRef.current = now;
-    }
-    
-    const timeSinceSilence = now - lastSilenceTimeRef.current;
-    
-    // Simple whistle detection to block non-musical sounds
-    const isWhistling = detectWhistling(frequencyBinsRef.current);
-    
-    // Better attack detection: look for sudden jump in RMS level
-    const recentAvgRms = rmsHistoryRef.current.length > 0 
-      ? rmsHistoryRef.current.reduce((a, b) => a + b, 0) / rmsHistoryRef.current.length 
-      : 0;
-    
-    // Check if enough time has passed since last attack detection
-    const timeSinceLastDetection = now - lastAttackDetectionTimeRef.current;
-    const minDetectionInterval = 300; // Minimum 300ms between detections
-
-    // Simple attack detection: if whistling detected, block. Otherwise use sensitivity.
-    const isAttack = !isWhistling && (
-      rms > sensitivityThresholdRef.current &&  // Use sensitivity threshold
-      rms > recentAvgRms * 1.5 &&               // Require some increase over average
-      timeSinceLastDetection > minDetectionInterval
-    );
-    
-    // Update RMS history for smoothing
-    rmsHistoryRef.current.push(rms);
-    if (rmsHistoryRef.current.length > 10) {
-      rmsHistoryRef.current.shift(); // Keep only last 10 values
-    }
-    
-    // Calculate average RMS over recent history for baseline
-    const avgRms = rmsHistoryRef.current.reduce((a, b) => a + b, 0) / rmsHistoryRef.current.length;
-    
-    // Only detect chords on guitar attacks with minimum interval
-    const timeSinceLastAttack = now - lastAttackTimeRef.current;
-    const minAttackInterval = 300; // 300ms minimum between attacks for stability
-    
-    // Debug logging for attack detection - occasionally log when RMS is high
-    if (rms > 0.01 && Math.random() < 0.1) { // Log 10% of frames with significant audio
-      console.log('🔍 Attack Analysis:', {
-        isAttack,
-        rms: rms.toFixed(3),
-        rmsIncrease: rmsIncrease.toFixed(3),
-        timeSinceSilence: timeSinceSilence.toFixed(0),
-        isWhistling,
-        sensitivity: sensitivityThresholdRef.current.toFixed(3)
-      });
-    }
-    
-    if (isAttack && timeSinceLastAttack > minAttackInterval && analyserRef.current) {
-      console.log('🎸 Attack detected! Triggering chord detection');
-      lastAttackTimeRef.current = now;
-      lastAttackDetectionTimeRef.current = now; // Update detection time
-      
-      try {
-        const chordResult = detectChord(analyserRef.current, 0.1);
-        console.log('🎵 Detected chord:', chordResult);
-        setDetectedChord(chordResult);
-      } catch (error) {
-        console.warn('Chord detection error:', error);
-      }
-    } else if (isWhistling) {
-      // BLOCK whistling sounds - no chord detection
-      if (Math.random() < 0.05) { // Log occasionally to confirm blocking
-        console.log('🚫 Whistling sound BLOCKED');
-      }
-    } else if (avgRms < 0.01) {
-      // Clear detection when sound level drops significantly
+    } else if (rms < sensitivityThresholdRef.current * 0.7) {
+      // Release: clear detection when audio drops below 70% of threshold
+      // This allows next strum to trigger advancement
       setDetectedChord(null);
     }
-    
-    previousRmsRef.current = rms;
 
     // Continue animation loop if recording stream is active
     if (mediaStreamRef.current && analyserRef.current) {
