@@ -433,8 +433,8 @@ export default function Home() {
             />
           </div>
 
-          {/* Center Column - Chord Display with Next Button - Positioned Higher */}
-          <div className="flex items-center justify-center gap-6 -mt-4">
+          {/* Center Column - Chord Display with Next Button - Aligned with Practice Mode */}
+          <div className="flex items-start justify-center gap-6">
             <ChordDisplay 
               chord={currentChord} 
               isPlaying={isPlaying} 
