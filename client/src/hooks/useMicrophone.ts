@@ -209,8 +209,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     // 2. Balanced mid and high content for harmonics
     // 3. Whistling typically lacks bass and has concentrated high-frequency content
     
-    const hasBass = avgBass > 25; // Guitar should have some bass content
-    const hasBalancedMids = avgMid > 15; // Guitar has mid-range harmonics
+    const hasBass = avgBass > 15; // Lowered threshold for quieter guitars
+    const hasBalancedMids = avgMid > 10; // Lowered threshold for sensitivity
     const whistleScore = avgWhistle / Math.max(avgBass + avgMid, 1); // Ratio of whistle energy to low/mid
     
     // Calculate spectral centroid (frequency center of mass) to distinguish tonal vs noisy sounds
@@ -245,7 +245,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       hasBalancedMids && 
       !isLikelyWhistle && 
       !isLikelyVoice && 
-      spectralCentroid < 1200
+      spectralCentroid < 1800 // Raised threshold for guitar harmonics
     );
     
     // Debug logging (uncomment for troubleshooting)
@@ -269,6 +269,11 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
 
   const updateAudioLevel = useCallback(() => {
     if (!analyserRef.current || !dataArrayRef.current) return;
+    
+    // Basic execution debug - log every 100th call
+    if (Math.random() < 0.01) {
+      console.log('🔄 updateAudioLevel executing...');
+    }
 
     const now = performance.now();
     // Higher frequency updates for better attack detection (30fps instead of 15fps)
