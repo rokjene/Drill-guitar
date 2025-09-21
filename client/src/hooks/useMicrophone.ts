@@ -188,7 +188,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   }, [isRecording]);
 
   const updatePassiveAudioLevel = useCallback(() => {
-    console.log('updatePassiveAudioLevel called - isListening:', isListening, 'analyser:', !!passiveAnalyserRef.current, 'dataArray:', !!passiveDataArrayRef.current);
+    console.log('updatePassiveAudioLevel called - analyser:', !!passiveAnalyserRef.current, 'dataArray:', !!passiveDataArrayRef.current);
     
     if (!passiveAnalyserRef.current || !passiveDataArrayRef.current) {
       console.log('Missing passive analyser or data array - stopping');
@@ -198,7 +198,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const now = performance.now();
     // Throttle updates to ~15fps for better performance
     if (now - passiveLastUpdateTimeRef.current < 67) { // FIXED: používa passiveLastUpdateTimeRef
-      if (isListening) {
+      // Continue animation loop regardless of isListening state (check stream instead)
+      if (passiveStreamRef.current && passiveAnalyserRef.current) {
         passiveAnimationFrameRef.current = requestAnimationFrame(updatePassiveAudioLevel);
       }
       return;
@@ -226,8 +227,11 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     setAudioLevel(rms);
 
-    if (isListening) {
+    // Continue animation loop if stream is still active (regardless of isListening state)
+    if (passiveStreamRef.current && passiveAnalyserRef.current) {
       passiveAnimationFrameRef.current = requestAnimationFrame(updatePassiveAudioLevel);
+    } else {
+      console.log('Stopping passive audio loop - no stream or analyser');
     }
   }, [isListening]);
 
@@ -293,7 +297,9 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
         fftSize: analyser.fftSize
       });
 
+      // CRITICAL: Set listening to true BEFORE starting the update loop
       setIsListening(true);
+      console.log('Setting isListening to true and starting update loop');
       updatePassiveAudioLevel();
       
     } catch (error: any) {
