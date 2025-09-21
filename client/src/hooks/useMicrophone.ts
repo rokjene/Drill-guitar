@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { detectChord, type ChordDetectionResult } from "@/utils/chordDetection";
 
 export interface MicrophoneState {
   isRecording: boolean;
@@ -6,6 +7,7 @@ export interface MicrophoneState {
   permissionDenied: boolean;
   audioLevel: number;
   error: string | null;
+  detectedChord: ChordDetectionResult | null;
 }
 
 export interface MicrophoneControls {
@@ -20,6 +22,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [audioLevel, setAudioLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [detectedChord, setDetectedChord] = useState<ChordDetectionResult | null>(null);
 
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -100,6 +103,18 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     setAudioLevel(rms);
 
+    // Perform chord detection if audio level is above threshold
+    if (rms > 0.05 && analyserRef.current) { // Only detect if signal is strong enough
+      try {
+        const chordResult = detectChord(analyserRef.current, 0.1);
+        setDetectedChord(chordResult);
+      } catch (error) {
+        console.warn('Chord detection error:', error);
+      }
+    } else {
+      setDetectedChord(null);
+    }
+
     if (isRecording) {
       animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
     }
@@ -172,6 +187,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     dataArrayRef.current = null;
     setIsRecording(false);
     setAudioLevel(0);
+    setDetectedChord(null);
   }, []);
 
   // Cleanup on unmount
@@ -187,6 +203,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     permissionDenied,
     audioLevel,
     error,
+    detectedChord,
     startRecording,
     stopRecording,
     requestPermission

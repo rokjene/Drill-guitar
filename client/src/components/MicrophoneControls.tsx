@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useMicrophone } from "@/hooks/useMicrophone";
+import type { DetectedNote } from "@/utils/chordDetection";
 
 interface MicrophoneControlsProps {
   onAudioData?: (audioLevel: number) => void;
@@ -18,6 +19,7 @@ export default function MicrophoneControls({ onAudioData, disabled = false }: Mi
     permissionDenied,
     audioLevel,
     error,
+    detectedChord,
     startRecording,
     stopRecording,
     requestPermission
@@ -143,6 +145,41 @@ export default function MicrophoneControls({ onAudioData, disabled = false }: Mi
         {!isRecording && hasPermission && (
           <div className="text-sm text-muted-foreground text-center">
             Pritisni "Začni snemanje" in igraj kitaro. Aplikacija bo prepoznala akorde.
+          </div>
+        )}
+
+        {/* Chord Detection Results */}
+        {isRecording && detectedChord && (
+          <div className="space-y-3 p-4 bg-muted/50 rounded-lg">
+            <div className="text-sm font-medium text-center">Zaznan akord:</div>
+            
+            {detectedChord.possibleChords.length > 0 ? (
+              <div className="text-center">
+                <div className="text-lg font-bold" data-testid={`text-detected-chord-${detectedChord.possibleChords[0]}`}>
+                  {detectedChord.possibleChords[0]}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Zaupanje: {Math.round(detectedChord.confidence * 100)}%
+                </div>
+                {detectedChord.possibleChords.length > 1 && (
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Možni akordinji: {detectedChord.possibleChords.slice(1, 3).join(', ')}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center text-sm text-muted-foreground">
+                Iščem akord...
+              </div>
+            )}
+            
+            {detectedChord.detectedNotes.length > 0 && (
+              <div className="text-xs text-muted-foreground text-center">
+                Note: {detectedChord.detectedNotes.slice(0, 4).map((note: DetectedNote) => 
+                  `${note.note}${note.octave}`
+                ).join(', ')}
+              </div>
+            )}
           </div>
         )}
 
