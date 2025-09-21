@@ -56,6 +56,10 @@ export default function MicrophoneControls({
   const prevDetectedRef = useRef(false);
   // Track previous top chord to detect chord changes
   const prevTopChordRef = useRef<string | null>(null);
+  // Debounce timer for chord detection updates
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  // Track last detection time to enforce 0.5s minimum interval
+  const lastDetectionTimeRef = useRef<number>(0);
   
   // Persistent state for last detected chord (stays visible until next detection)
   const [lastDetectedChord, setLastDetectedChord] = useState<typeof detectedChord>(null);
@@ -89,19 +93,47 @@ export default function MicrophoneControls({
     
     const hasDetectedChord = detectedChord && detectedChord.possibleChords.length > 0;
     const currentTopChord = detectedChord?.possibleChords?.[0] || null;
+    const currentTime = Date.now();
     
-    // Trigger progression callback only on first detection (rising edge)
-    if (hasDetectedChord && !prevDetectedRef.current && onChordDetected) {
-      onChordDetected(); // Always advance when any chord is detected in microphone mode
+    // Clear any existing debounce timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
     }
     
-    // Update persistent detected chord display when top chord changes (not just rising edge)
-    if (currentTopChord !== prevTopChordRef.current && detectedChord) {
-      setLastDetectedChord(detectedChord);
+    // Check if we should process this detection (0.5s minimum interval)
+    const timeSinceLastDetection = currentTime - lastDetectionTimeRef.current;
+    const shouldProcessImmediately = timeSinceLastDetection >= 500; // 0.5 seconds
+    
+    const processDetection = () => {
+      // Trigger progression callback only on first detection (rising edge)
+      if (hasDetectedChord && !prevDetectedRef.current && onChordDetected) {
+        onChordDetected(); // Always advance when any chord is detected in microphone mode
+      }
+      
+      // Update persistent detected chord display when top chord changes (not just rising edge)
+      if (currentTopChord !== prevTopChordRef.current && detectedChord) {
+        setLastDetectedChord(detectedChord);
+        lastDetectionTimeRef.current = Date.now(); // Update last detection time
+      }
+      
+      prevDetectedRef.current = hasDetectedChord || false;
+      prevTopChordRef.current = currentTopChord;
+    };
+    
+    if (shouldProcessImmediately) {
+      processDetection();
+    } else {
+      // Debounce the detection to enforce 0.5s minimum interval
+      const delay = 500 - timeSinceLastDetection;
+      debounceTimerRef.current = setTimeout(processDetection, delay);
     }
     
-    prevDetectedRef.current = hasDetectedChord || false;
-    prevTopChordRef.current = currentTopChord;
+    // Cleanup function
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
   }, [detectedChord, onChordDetected, disabled]);
 
   // Load devices on mount if permission is granted
@@ -127,6 +159,13 @@ export default function MicrophoneControls({
     if (isRecording) {
       setLastDetectedChord(null);
       prevTopChordRef.current = null;
+      lastDetectionTimeRef.current = 0; // Reset detection timer
+    } else {
+      // Clear any pending debounce timer when recording stops
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
     }
   }, [isRecording]);
 
