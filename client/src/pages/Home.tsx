@@ -4,14 +4,12 @@ import { Button } from "@/components/ui/button";
 import ChordDisplay from "@/components/ChordDisplay";
 import PracticeControls from "@/components/PracticeControls";
 import ChordTypeFilter from "@/components/ChordTypeFilter";
-import PracticeStats from "@/components/PracticeStats";
 import ThemeToggle from "@/components/ThemeToggle";
 import MicrophoneControls from "@/components/MicrophoneControls";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { TONES, CHORD_TYPES, type Chord, type ChordType, type PracticeSession, getChordDiagram } from "@shared/schema";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TONES, CHORD_TYPES, type Chord, type ChordType, getChordDiagram } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
@@ -19,10 +17,9 @@ export default function Home() {
   const [currentChord, setCurrentChord] = useState<Chord | null>(null);
   const [intervalSeconds, setIntervalSeconds] = useState(5);
   const [selectedChordTypes, setSelectedChordTypes] = useState<ChordType[]>([...CHORD_TYPES]);
-  const [sessionStart, setSessionStart] = useState<Date | null>(null);
-  const [sessionDuration, setSessionDuration] = useState(0);
   const [chordsPlayed, setChordsPlayed] = useState<Chord[]>([]);
-  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  const [firstChordTime, setFirstChordTime] = useState<Date | null>(null);
+  const [chordsPerMinute, setChordsPerMinute] = useState<number | null>(null);
   const [showChordDiagram, setShowChordDiagram] = useState(false);
   const [excludeHighFrets, setExcludeHighFrets] = useState(true);
   const [useMicrophoneMode, setUseMicrophoneMode] = useState(false);
@@ -31,63 +28,18 @@ export default function Home() {
   const nextButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   
   
 
-  // API funkcije
-  const createSessionMutation = useMutation({
-    mutationFn: async (sessionData: { intervalSeconds: number; selectedChordTypes: ChordType[] }) => {
-      const response = await fetch('/api/practice-sessions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(sessionData)
-      });
-      if (!response.ok) throw new Error('Failed to create session');
-      return response.json() as Promise<PracticeSession>;
-    },
-    onSuccess: (session) => {
-      setCurrentSessionId(session.id);
-      queryClient.invalidateQueries({ queryKey: ['practice-sessions'] });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to create practice session",
-        variant: "destructive"
-      });
+  // Calculate chords per minute
+  const calculateCPM = useCallback(() => {
+    if (chordsPlayed.length >= 5 && firstChordTime) {
+      const now = new Date();
+      const minutesElapsed = (now.getTime() - firstChordTime.getTime()) / (1000 * 60);
+      const cpm = Math.floor(chordsPlayed.length / minutesElapsed);
+      setChordsPerMinute(cpm);
     }
-  });
-
-  const addChordMutation = useMutation({
-    mutationFn: async ({ sessionId, chord }: { sessionId: string; chord: Chord }) => {
-      const response = await fetch(`/api/practice-sessions/${sessionId}/chords`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(chord)
-      });
-      if (!response.ok) throw new Error('Failed to add chord');
-      return response.json();
-    },
-    onError: () => {
-      console.error('Failed to save chord to backend');
-    }
-  });
-
-  const endSessionMutation = useMutation({
-    mutationFn: async (sessionId: string) => {
-      const response = await fetch(`/api/practice-sessions/${sessionId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endTime: new Date() })
-      });
-      if (!response.ok) throw new Error('Failed to end session');
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['practice-sessions'] });
-    }
-  });
+  }, [chordsPlayed.length, firstChordTime]);
 
   // Generate random chord from selected types
   const generateRandomChord = useCallback((): Chord => {
@@ -126,16 +78,6 @@ export default function Home() {
     return { tone: randomTone, chordType: randomChordType };
   }, [selectedChordTypes, excludeHighFrets]);
 
-  // Timer for session duration
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isPlaying && sessionStart) {
-      interval = setInterval(() => {
-        setSessionDuration(Math.floor((Date.now() - sessionStart.getTime()) / 1000));
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isPlaying, sessionStart]);
 
   // Function to advance to next chord (used by both timer and microphone mode)
   const advanceToNextChord = useCallback(() => {
@@ -147,12 +89,15 @@ export default function Home() {
     
     const newChord = generateRandomChord();
     setCurrentChord(newChord);
-    setChordsPlayed(prev => [...prev, newChord]);
+    setChordsPlayed(prev => {
+      const newChordsPlayed = [...prev, newChord];
+      // Set first chord time if this is the first chord
+      if (newChordsPlayed.length === 1) {
+        setFirstChordTime(new Date());
+      }
+      return newChordsPlayed;
+    });
     lastChordAdvanceTimeRef.current = now;
-    
-    if (currentSessionId) {
-      addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
-    }
     
     // Reset next button timer for microphone mode
     if (useMicrophoneMode) {
@@ -167,7 +112,12 @@ export default function Home() {
         setShowNextButton(true);
       }, 10000);
     }
-  }, [generateRandomChord, currentSessionId, addChordMutation, useMicrophoneMode]);
+  }, [generateRandomChord, useMicrophoneMode]);
+
+  // Update CPM whenever chords are played
+  useEffect(() => {
+    calculateCPM();
+  }, [chordsPlayed, calculateCPM]);
 
   // Initialize first chord when starting practice (for both modes)
   useEffect(() => {
@@ -175,10 +125,7 @@ export default function Home() {
       const firstChord = generateRandomChord();
       setCurrentChord(firstChord);
       setChordsPlayed([firstChord]);
-      
-      if (currentSessionId) {
-        addChordMutation.mutate({ sessionId: currentSessionId, chord: firstChord });
-      }
+      setFirstChordTime(new Date());
       
       // Start next button timer for first chord in microphone mode
       if (useMicrophoneMode) {
@@ -193,7 +140,7 @@ export default function Home() {
         }, 10000);
       }
     }
-  }, [isPlaying, selectedChordTypes.length, currentChord, generateRandomChord, currentSessionId, addChordMutation, useMicrophoneMode]);
+  }, [isPlaying, selectedChordTypes.length, currentChord, generateRandomChord, useMicrophoneMode]);
 
   // Timer for chord changes - samo v intervalnem načinu
   useEffect(() => {
@@ -247,14 +194,6 @@ export default function Home() {
 
   const handlePlay = () => {
     setIsPlaying(true);
-    if (!sessionStart) {
-      setSessionStart(new Date());
-      // Ustvari novo sejo na backend
-      createSessionMutation.mutate({
-        intervalSeconds,
-        selectedChordTypes
-      });
-    }
   };
 
   const handlePause = () => {
@@ -271,9 +210,9 @@ export default function Home() {
   const handleReset = () => {
     setIsPlaying(false);
     setCurrentChord(null);
-    setSessionStart(null);
-    setSessionDuration(0);
     setChordsPlayed([]);
+    setFirstChordTime(null);
+    setChordsPerMinute(null);
     
     // Clear next button timer
     if (nextButtonTimerRef.current) {
@@ -281,12 +220,6 @@ export default function Home() {
       nextButtonTimerRef.current = null;
     }
     setShowNextButton(false);
-    
-    // Končaj trenutno sejo na backend
-    if (currentSessionId) {
-      endSessionMutation.mutate(currentSessionId);
-      setCurrentSessionId(null);
-    }
   };
 
   const handleToggleChordType = (chordType: ChordType) => {
@@ -352,6 +285,7 @@ export default function Home() {
             showChordDiagram={showChordDiagram} 
             intervalSeconds={intervalSeconds}
             useMicrophoneMode={useMicrophoneMode}
+            chordsPerMinute={chordsPerMinute}
           />
           
           {/* Next Button - appears after 10 seconds in microphone mode */}
@@ -475,14 +409,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* 5. Practice Statistics at the bottom */}
-        <div className="mb-8">
-          <PracticeStats
-            sessionDuration={sessionDuration}
-            chordsPlayed={chordsPlayed}
-            currentStreak={0}
-          />
-        </div>
 
         {/* Footer Instructions */}
         <div className="mt-12 text-center">

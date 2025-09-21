@@ -11,9 +11,10 @@ interface ChordDisplayProps {
   showChordDiagram?: boolean;
   intervalSeconds?: number;
   useMicrophoneMode?: boolean;
+  chordsPerMinute?: number | null;
 }
 
-export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false, intervalSeconds = 5, useMicrophoneMode = false }: ChordDisplayProps) {
+export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false, intervalSeconds = 5, useMicrophoneMode = false, chordsPerMinute = null }: ChordDisplayProps) {
   const [isBlurred, setIsBlurred] = useState(false);
   
   // Blur efekt - 5 sekund v microphone modu, 50% interval časa v interval modu
@@ -54,8 +55,15 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
     <Card className="w-full max-w-md mx-auto p-12 text-center">
       <div className="space-y-6">
         <div className="space-y-2">
-          <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
-            {formatChordDisplay(chord.tone, chord.chordType).main}
+          <div className="flex items-center justify-center gap-4">
+            <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
+              {formatChordDisplay(chord.tone, chord.chordType).main}
+            </div>
+            {chordsPerMinute !== null && (
+              <div className="text-2xl font-bold text-green-600 dark:text-green-400" data-testid="text-cpm">
+                {chordsPerMinute}
+              </div>
+            )}
           </div>
           <div className="text-lg text-muted-foreground" data-testid="text-string-number">
             {formatChordDisplay(chord.tone, chord.chordType).string}. string
