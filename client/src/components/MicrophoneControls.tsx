@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { useMicrophone } from "@/hooks/useMicrophone";
 import type { Chord } from "@shared/schema";
 
@@ -29,6 +30,9 @@ export default function MicrophoneControls({
   useMicrophoneMode = false,
   enableChordDetection = false
 }: MicrophoneControlsProps) {
+  // Sensitivity setting (5-50% range, default 15%)
+  const [sensitivity, setSensitivity] = useState([15]);
+  
   const {
     isRecording,
     isListening,
@@ -45,11 +49,19 @@ export default function MicrophoneControls({
     enumerateDevices,
     selectDevice,
     startPassiveListening,
-    stopPassiveListening
+    stopPassiveListening,
+    setSensitivity: setMicrophoneSensitivity
   } = useMicrophone();
 
   // Track previous chord detection to detect any new chords
   const prevDetectedRef = useRef(false);
+
+  // Update microphone sensitivity when slider changes
+  useEffect(() => {
+    if (setMicrophoneSensitivity) {
+      setMicrophoneSensitivity(sensitivity[0] / 100); // Convert percentage to 0-1 range
+    }
+  }, [sensitivity, setMicrophoneSensitivity]);
 
   // Pass audio data to parent component via useEffect to avoid side effects during render
   useEffect(() => {
@@ -194,6 +206,35 @@ export default function MicrophoneControls({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+        )}
+
+        {/* Sensitivity Slider - Show when has permission */}
+        {hasPermission && (
+          <div className="space-y-2">
+            <div className="flex justify-between items-center">
+              <span className="text-xs font-medium" data-testid="label-sensitivity">
+                Sensitivity:
+              </span>
+              <span 
+                className="text-xs font-mono" 
+                data-testid={`text-sensitivity-${sensitivity[0]}`}
+              >
+                {sensitivity[0]}%
+              </span>
+            </div>
+            <Slider
+              value={sensitivity}
+              onValueChange={setSensitivity}
+              max={50}
+              min={5}
+              step={1}
+              className="w-full"
+              data-testid="slider-sensitivity"
+            />
+            <div className="text-xs text-muted-foreground text-center">
+              Higher values = less sensitive to quiet sounds
+            </div>
           </div>
         )}
 

@@ -21,6 +21,7 @@ export interface MicrophoneControls {
   selectDevice: (deviceId: string) => void;
   startPassiveListening: () => Promise<void>;
   stopPassiveListening: () => void;
+  setSensitivity: (value: number) => void;
 }
 
 export function useMicrophone(): MicrophoneState & MicrophoneControls {
@@ -33,6 +34,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const [detectedChord, setDetectedChord] = useState<ChordDetectionResult | null>(null);
   const [availableDevices, setAvailableDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
+  const [sensitivityThreshold, setSensitivityThreshold] = useState<number>(0.15); // Default 15%
 
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const passiveStreamRef = useRef<MediaStream | null>(null);
@@ -100,6 +102,11 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       console.log('Selected microphone device:', deviceId);
       return deviceId;
     });
+  }, []);
+
+  const setSensitivity = useCallback((value: number) => {
+    setSensitivityThreshold(value);
+    console.log('Sensitivity threshold set to:', Math.round(value * 100) + '%');
   }, []);
 
   const requestPermission = useCallback(async (): Promise<boolean> => {
@@ -339,6 +346,12 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const timeSinceLastDetection = now - lastAttackDetectionTimeRef.current;
     const minDetectionInterval = 300; // Minimum 300ms between detections
     
+    // MINIMUM VOLUME GATE - Absolute threshold that overrides everything
+    if (rms < sensitivityThreshold) {
+      // Too quiet - ignore completely regardless of any other factors
+      return; // Exit early, don't even check for attacks
+    }
+
     // Different thresholds for guitar vs non-guitar sounds
     const isAttack = isGuitarSound ? (
       // More sensitive for confirmed guitar sounds
@@ -700,6 +713,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     enumerateDevices,
     selectDevice,
     startPassiveListening,
-    stopPassiveListening
+    stopPassiveListening,
+    setSensitivity
   };
 }
