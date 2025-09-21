@@ -50,10 +50,6 @@ export default function MicrophoneControls({
 
   // Track previous chord detection to detect any new chords
   const prevDetectedRef = useRef(false);
-  // Debounce timer for chord detection updates  
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  // Track last detection time to enforce 0.5s minimum interval
-  const lastDetectionTimeRef = useRef<number>(0);
 
   // Pass audio data to parent component via useEffect to avoid side effects during render
   useEffect(() => {
@@ -67,41 +63,13 @@ export default function MicrophoneControls({
     if (disabled) return; // Don't advance when paused
     
     const hasDetectedChord = detectedChord && detectedChord.possibleChords.length > 0;
-    const currentTime = Date.now();
     
-    // Clear any existing debounce timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
+    // Trigger progression callback only on first detection (rising edge)
+    if (hasDetectedChord && !prevDetectedRef.current && onChordDetected) {
+      onChordDetected(); // Always advance when any chord is detected in microphone mode
     }
     
-    // Check if we should process this detection (0.5s minimum interval)
-    const timeSinceLastDetection = currentTime - lastDetectionTimeRef.current;
-    const shouldProcessImmediately = timeSinceLastDetection >= 500; // 0.5 seconds
-    
-    const processDetection = () => {
-      // Trigger progression callback only on first detection (rising edge)
-      if (hasDetectedChord && !prevDetectedRef.current && onChordDetected) {
-        onChordDetected(); // Always advance when any chord is detected in microphone mode
-        lastDetectionTimeRef.current = Date.now();
-      }
-      
-      prevDetectedRef.current = hasDetectedChord || false;
-    };
-    
-    if (shouldProcessImmediately) {
-      processDetection();
-    } else {
-      // Debounce the detection to enforce 0.5s minimum interval
-      const delay = 500 - timeSinceLastDetection;
-      debounceTimerRef.current = setTimeout(processDetection, delay);
-    }
-    
-    // Cleanup function
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
+    prevDetectedRef.current = hasDetectedChord || false;
   }, [detectedChord, onChordDetected, disabled]);
 
   // Load devices on mount if permission is granted
@@ -122,16 +90,10 @@ export default function MicrophoneControls({
     }
   }, [autoStart, disabled, isRecording, hasPermission, startRecording, stopRecording]);
 
-  // Clear any pending debounce timer when recording stops
+  // Reset detection state when recording starts/stops
   useEffect(() => {
     if (isRecording) {
-      lastDetectionTimeRef.current = 0; // Reset detection timer
-    } else {
-      // Clear any pending debounce timer when recording stops
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = null;
-      }
+      prevDetectedRef.current = false; // Reset detection state
     }
   }, [isRecording]);
 

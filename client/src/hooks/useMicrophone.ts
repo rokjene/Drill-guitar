@@ -46,6 +46,12 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const passiveDataArrayRef = useRef<Uint8Array | null>(null);
   const lastUpdateTimeRef = useRef<number>(0);
   const passiveLastUpdateTimeRef = useRef<number>(0);
+  
+  // Advanced guitar attack detection
+  const previousRmsRef = useRef<number>(0);
+  const rmsHistoryRef = useRef<number[]>([]);
+  const lastAttackTimeRef = useRef<number>(0);
+  const frequencyBinsRef = useRef<Uint8Array | null>(null);
 
   // Check for microphone permission on mount
   useEffect(() => {
@@ -139,12 +145,97 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
   }, [selectedDeviceId, enumerateDevices]);
 
+  // Analyze frequency spectrum to detect guitar-like sounds vs whistling/voice
+  const analyzeGuitarFrequencies = (frequencyData: Uint8Array): boolean => {
+    if (!frequencyData || frequencyData.length === 0) return false;
+    
+    const sampleRate = 44100; // Assuming 44.1kHz sample rate
+    const nyquist = sampleRate / 2;
+    const binSize = nyquist / frequencyData.length;
+    
+    // Guitar frequency ranges (approximate)
+    const bassRange = { min: 60, max: 250 };    // Low E (82Hz) to about middle C
+    const midRange = { min: 250, max: 1000 };   // Guitar harmonics and mid tones
+    const highRange = { min: 1000, max: 4000 }; // Guitar harmonics and brightness
+    const whistleRange = { min: 1000, max: 3000 }; // Typical whistling range
+    
+    // Convert frequency ranges to bin indices
+    const getBinIndex = (freq: number) => Math.floor(freq / binSize);
+    
+    const bassStart = getBinIndex(bassRange.min);
+    const bassEnd = getBinIndex(bassRange.max);
+    const midStart = getBinIndex(midRange.min);
+    const midEnd = getBinIndex(midRange.max);
+    const highStart = getBinIndex(highRange.min);
+    const highEnd = getBinIndex(highRange.max);
+    const whistleStart = getBinIndex(whistleRange.min);
+    const whistleEnd = getBinIndex(whistleRange.max);
+    
+    // Calculate average energy in each range
+    let bassEnergy = 0, midEnergy = 0, highEnergy = 0, whistleEnergy = 0;
+    let bassCount = 0, midCount = 0, highCount = 0, whistleCount = 0;
+    
+    for (let i = bassStart; i <= bassEnd && i < frequencyData.length; i++) {
+      bassEnergy += frequencyData[i];
+      bassCount++;
+    }
+    
+    for (let i = midStart; i <= midEnd && i < frequencyData.length; i++) {
+      midEnergy += frequencyData[i];
+      midCount++;
+    }
+    
+    for (let i = highStart; i <= highEnd && i < frequencyData.length; i++) {
+      highEnergy += frequencyData[i];
+      highCount++;
+    }
+    
+    for (let i = whistleStart; i <= whistleEnd && i < frequencyData.length; i++) {
+      whistleEnergy += frequencyData[i];
+      whistleCount++;
+    }
+    
+    // Calculate averages
+    const avgBass = bassCount > 0 ? bassEnergy / bassCount : 0;
+    const avgMid = midCount > 0 ? midEnergy / midCount : 0;
+    const avgHigh = highCount > 0 ? highEnergy / highCount : 0;
+    const avgWhistle = whistleCount > 0 ? whistleEnergy / whistleCount : 0;
+    
+    // Guitar detection heuristics:
+    // 1. Guitars have significant bass content (fundamental frequencies)
+    // 2. Balanced mid and high content for harmonics
+    // 3. Whistling typically lacks bass and has concentrated high-frequency content
+    
+    const hasBass = avgBass > 30; // Guitar should have some bass content
+    const hasBalancedMids = avgMid > 20; // Guitar has mid-range harmonics
+    const whistleScore = avgWhistle / Math.max(avgBass + avgMid, 1); // Ratio of whistle energy to low/mid
+    
+    // If whistle energy dominates without bass support, likely whistling
+    const isLikelyWhistle = whistleScore > 3 && !hasBass;
+    
+    const isGuitarLike = hasBass && hasBalancedMids && !isLikelyWhistle;
+    
+    // Debug logging (uncomment for troubleshooting)
+    if (avgBass > 10 || avgMid > 10) { // Only log when there's meaningful signal
+      console.log('🎵 Frequency analysis:', {
+        bass: avgBass.toFixed(1),
+        mid: avgMid.toFixed(1), 
+        high: avgHigh.toFixed(1),
+        whistle: avgWhistle.toFixed(1),
+        isGuitar: isGuitarLike,
+        isWhistle: isLikelyWhistle
+      });
+    }
+    
+    return isGuitarLike;
+  };
+
   const updateAudioLevel = useCallback(() => {
     if (!analyserRef.current || !dataArrayRef.current) return;
 
     const now = performance.now();
-    // Throttle updates to ~15fps for better performance
-    if (now - lastUpdateTimeRef.current < 67) { // ~15fps = 1000ms/15 ≈ 67ms
+    // Higher frequency updates for better attack detection (30fps instead of 15fps)
+    if (now - lastUpdateTimeRef.current < 33) { // ~30fps = 1000ms/30 ≈ 33ms
       // Continue animation loop regardless of isRecording state (check stream instead)
       if (mediaStreamRef.current && analyserRef.current) {
         animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
@@ -153,8 +244,14 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
     lastUpdateTimeRef.current = now;
 
-    // Use time-domain data for better audio level computation
+    // Get both time-domain and frequency data
     analyserRef.current.getByteTimeDomainData(dataArrayRef.current);
+    
+    // Initialize frequency data array if needed
+    if (!frequencyBinsRef.current) {
+      frequencyBinsRef.current = new Uint8Array(analyserRef.current.frequencyBinCount);
+    }
+    analyserRef.current.getByteFrequencyData(frequencyBinsRef.current);
     
     // Calculate RMS (Root Mean Square) from time-domain data
     let sum = 0;
@@ -166,26 +263,50 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     setAudioLevel(rms);
     
-    // Debug logging for audio levels
-    if (rms > 0.001) {
-      console.log('Audio detected! RMS:', rms.toFixed(4));
+    // Attack detection: Look for rapid increases in amplitude
+    const previousRms = previousRmsRef.current;
+    const rmsIncrease = rms - previousRms;
+    const isAttack = rmsIncrease > 0.02 && rms > 0.03; // Sudden jump in amplitude
+    
+    // Update RMS history for smoothing
+    rmsHistoryRef.current.push(rms);
+    if (rmsHistoryRef.current.length > 10) {
+      rmsHistoryRef.current.shift(); // Keep only last 10 values
     }
-
-    // Perform chord detection if audio level is above threshold (guitar-specific threshold)
-    if (rms > 0.05 && analyserRef.current) { // Higher threshold for guitar vs whistling/vocals
-      console.log('🎸 Chord detection triggered! RMS:', rms.toFixed(4));
+    
+    // Calculate average RMS over recent history for baseline
+    const avgRms = rmsHistoryRef.current.reduce((a, b) => a + b, 0) / rmsHistoryRef.current.length;
+    
+    // Guitar frequency analysis: Check for guitar-like harmonics
+    const isGuitarLike = analyzeGuitarFrequencies(frequencyBinsRef.current);
+    
+    // Only detect chords on guitar attacks with minimum interval
+    const timeSinceLastAttack = now - lastAttackTimeRef.current;
+    const minAttackInterval = 100; // 100ms minimum between attacks (allows 10 strums per second)
+    
+    if (isAttack && isGuitarLike && timeSinceLastAttack > minAttackInterval && analyserRef.current) {
+      console.log('🎸 Guitar attack detected! RMS:', rms.toFixed(4), 'Increase:', rmsIncrease.toFixed(4));
+      lastAttackTimeRef.current = now;
+      
       try {
-        const chordResult = detectChord(analyserRef.current, 0.12); // Stricter threshold for guitar harmonics
+        const chordResult = detectChord(analyserRef.current, 0.1); // Lower threshold on confirmed guitar attacks
         console.log('🎵 Detected chord:', chordResult);
         setDetectedChord(chordResult);
       } catch (error) {
         console.warn('Chord detection error:', error);
       }
-    } else {
+    } else if (!isGuitarLike && rms > 0.01) {
+      // Clear chord detection for non-guitar sounds (like whistling)
+      console.log('🚫 Non-guitar sound detected (likely whistling/voice), ignoring');
+      setDetectedChord(null);
+    } else if (avgRms < 0.01) {
+      // Clear detection when sound level drops significantly
       setDetectedChord(null);
     }
+    
+    previousRmsRef.current = rms;
 
-    // Continue animation loop if recording stream is active (regardless of isRecording state)
+    // Continue animation loop if recording stream is active
     if (mediaStreamRef.current && analyserRef.current) {
       animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
     }
