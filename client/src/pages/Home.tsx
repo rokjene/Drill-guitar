@@ -24,6 +24,8 @@ export default function Home() {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [showChordDiagram, setShowChordDiagram] = useState(false);
   const [excludeHighFrets, setExcludeHighFrets] = useState(true);
+  const [useMicrophoneMode, setUseMicrophoneMode] = useState(false);
+  const lastChordAdvanceTimeRef = useRef(0);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -132,12 +134,27 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [isPlaying, sessionStart]);
 
-  // Timer for chord changes - preprosta in stabilna implementacija
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
+  // Function to advance to next chord (used by both timer and microphone mode)
+  const advanceToNextChord = useCallback(() => {
+    const now = Date.now();
+    // Prevent rapid chord advancement (minimum 2 seconds between advances in microphone mode)
+    if (useMicrophoneMode && now - lastChordAdvanceTimeRef.current < 2000) {
+      return;
+    }
     
-    if (isPlaying && selectedChordTypes.length > 0) {
-      // Ustvari prvi akord takoj
+    const newChord = generateRandomChord();
+    setCurrentChord(newChord);
+    setChordsPlayed(prev => [...prev, newChord]);
+    lastChordAdvanceTimeRef.current = now;
+    
+    if (currentSessionId) {
+      addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
+    }
+  }, [generateRandomChord, currentSessionId, addChordMutation, useMicrophoneMode]);
+
+  // Initialize first chord when starting practice (for both modes)
+  useEffect(() => {
+    if (isPlaying && selectedChordTypes.length > 0 && !currentChord) {
       const firstChord = generateRandomChord();
       setCurrentChord(firstChord);
       setChordsPlayed([firstChord]);
@@ -145,16 +162,17 @@ export default function Home() {
       if (currentSessionId) {
         addChordMutation.mutate({ sessionId: currentSessionId, chord: firstChord });
       }
-      
+    }
+  }, [isPlaying, selectedChordTypes.length, currentChord, generateRandomChord, currentSessionId, addChordMutation]);
+
+  // Timer for chord changes - samo v intervalnem načinu
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    
+    if (isPlaying && selectedChordTypes.length > 0 && !useMicrophoneMode && currentChord) {
       // Nastavi interval za nadaljnje menjave
       interval = setInterval(() => {
-        const newChord = generateRandomChord();
-        setCurrentChord(newChord);
-        setChordsPlayed(prev => [...prev, newChord]);
-        
-        if (currentSessionId) {
-          addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
-        }
+        advanceToNextChord();
       }, intervalSeconds * 1000);
     }
     
@@ -163,7 +181,8 @@ export default function Home() {
         clearInterval(interval);
       }
     };
-  }, [isPlaying, intervalSeconds, generateRandomChord, currentSessionId]);
+  }, [isPlaying, intervalSeconds, useMicrophoneMode, currentChord, advanceToNextChord]);
+
 
   const handlePlay = () => {
     setIsPlaying(true);
@@ -238,17 +257,57 @@ export default function Home() {
               onPause={handlePause}
               onReset={handleReset}
               onIntervalChange={setIntervalSeconds}
+              showIntervalControls={!useMicrophoneMode}
             />
 
-            {/* Microphone Controls */}
-            <MicrophoneControls 
-              disabled={!isPlaying}
-              targetChord={currentChord}
-              onAudioData={(audioLevel) => {
-                // Audio level monitoring
-                console.log('Audio level:', audioLevel);
-              }}
-            />
+            {/* Practice Mode Selection */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Practice Mode</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="interval-mode"
+                      checked={!useMicrophoneMode}
+                      onCheckedChange={(checked) => setUseMicrophoneMode(!checked)}
+                      data-testid="checkbox-interval-mode"
+                    />
+                    <Label htmlFor="interval-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                      Interval mode (automatic chord changes)
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="microphone-mode"
+                      checked={useMicrophoneMode}
+                      onCheckedChange={(checked) => setUseMicrophoneMode(checked === true)}
+                      data-testid="checkbox-microphone-mode"
+                    />
+                    <Label htmlFor="microphone-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                      Microphone mode (advance when chord played correctly)
+                    </Label>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Microphone Controls - samo v mikrofon načinu */}
+            {useMicrophoneMode && (
+              <MicrophoneControls 
+                disabled={!isPlaying}
+                targetChord={currentChord}
+                onAudioData={(audioLevel) => {
+                  // Audio level monitoring
+                  console.log('Audio level:', audioLevel);
+                }}
+                onChordMatched={() => {
+                  // Advance to next chord when correctly played
+                  advanceToNextChord();
+                }}
+              />
+            )}
             
             {/* Diagram Settings */}
             <Card>

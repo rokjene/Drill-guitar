@@ -10,6 +10,7 @@ interface PracticeControlsProps {
   onPause: () => void;
   onReset: () => void;
   onIntervalChange: (value: number) => void;
+  showIntervalControls?: boolean;
 }
 
 export default function PracticeControls({
@@ -18,7 +19,8 @@ export default function PracticeControls({
   onPlay,
   onPause,
   onReset,
-  onIntervalChange
+  onIntervalChange,
+  showIntervalControls = true
 }: PracticeControlsProps) {
   return (
     <Card className="p-6 space-y-6">
@@ -54,26 +56,28 @@ export default function PracticeControls({
         </Button>
       </div>
 
-      <div className="space-y-3">
-        <div className="flex justify-between items-center">
-          <label className="text-sm font-medium" data-testid="text-interval-label">
-            Interval: {intervalSeconds} seconds
-          </label>
+      {showIntervalControls && (
+        <div className="space-y-3">
+          <div className="flex justify-between items-center">
+            <label className="text-sm font-medium" data-testid="text-interval-label">
+              Interval: {intervalSeconds} seconds
+            </label>
+          </div>
+          <Slider
+            value={[intervalSeconds]}
+            onValueChange={(value) => onIntervalChange(value[0])}
+            max={20}
+            min={1}
+            step={0.5}
+            className="w-full"
+            data-testid="slider-interval"
+          />
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>1s</span>
+            <span>20s</span>
+          </div>
         </div>
-        <Slider
-          value={[intervalSeconds]}
-          onValueChange={(value) => onIntervalChange(value[0])}
-          max={20}
-          min={1}
-          step={0.5}
-          className="w-full"
-          data-testid="slider-interval"
-        />
-        <div className="flex justify-between text-xs text-muted-foreground">
-          <span>1s</span>
-          <span>20s</span>
-        </div>
-      </div>
+      )}
     </Card>
   );
 }

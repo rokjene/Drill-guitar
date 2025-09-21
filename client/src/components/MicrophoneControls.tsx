@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Mic, MicOff, AlertTriangle, Volume2, CheckCircle, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,9 +13,10 @@ interface MicrophoneControlsProps {
   onAudioData?: (audioLevel: number) => void;
   disabled?: boolean;
   targetChord?: Chord | null;
+  onChordMatched?: () => void;
 }
 
-export default function MicrophoneControls({ onAudioData, disabled = false, targetChord }: MicrophoneControlsProps) {
+export default function MicrophoneControls({ onAudioData, disabled = false, targetChord, onChordMatched }: MicrophoneControlsProps) {
   const {
     isRecording,
     hasPermission,
@@ -28,12 +29,29 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
     requestPermission
   } = useMicrophone();
 
+  // Calculate chord comparison
+  const comparison = useMemo(() => {
+    if (!detectedChord || !targetChord) return null;
+    return compareChords(detectedChord, targetChord);
+  }, [detectedChord, targetChord]);
+
+  // Track previous match state to detect new matches
+  const prevMatchRef = useRef(false);
+
   // Pass audio data to parent component via useEffect to avoid side effects during render
   useEffect(() => {
     if (onAudioData && isRecording) {
       onAudioData(audioLevel);
     }
   }, [audioLevel, isRecording, onAudioData]);
+
+  // Detect when a chord is successfully matched and call callback
+  useEffect(() => {
+    if (comparison && comparison.isMatch && !prevMatchRef.current && onChordMatched) {
+      onChordMatched();
+    }
+    prevMatchRef.current = comparison?.isMatch || false;
+  }, [comparison, onChordMatched]);
 
   const handleToggleRecording = async () => {
     if (isRecording) {
@@ -189,9 +207,7 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
         {/* Chord Comparison Feedback */}
         {isRecording && targetChord && detectedChord && (
           <div className="space-y-2">
-            {(() => {
-              const comparison = compareChords(detectedChord, targetChord);
-              return (
+            {comparison && (
                 <div className={`p-3 rounded-lg text-center ${
                   comparison.isMatch 
                     ? "bg-green-100 dark:bg-green-900/30 border border-green-200 dark:border-green-800"
@@ -235,8 +251,7 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
                     })()}
                   </div>
                 </div>
-              );
-            })()}
+            )}
           </div>
         )}
 
