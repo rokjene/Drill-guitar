@@ -44,7 +44,7 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
       <div className="space-y-6">
         {chord ? (
           <>
-            <div className={`space-y-2 transition-all duration-300 ${isBlurred ? 'blur-md' : 'blur-0'}`}>
+            <div className="space-y-2">
               <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
                 {formatChordDisplay(chord.tone, chord.chordType).main}
               </div>
@@ -55,7 +55,7 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
             
             {/* Prikaži diagram akorda če je vklopljen in diagram obstaja */}
             {showChordDiagram && diagram && (
-              <div className="pt-4" data-testid="container-chord-diagram">
+              <div className={`pt-4 transition-all duration-300 ${isBlurred ? 'blur-md' : 'blur-0'}`} data-testid="container-chord-diagram">
                 <ChordDiagram diagram={diagram} chord={chord} />
               </div>
             )}
