@@ -106,7 +106,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
 
   const setSensitivity = useCallback((value: number) => {
     sensitivityThresholdRef.current = value;
-    console.log('Sensitivity threshold set to:', Math.round(value * 100) + '%');
+    console.log('Sensitivity threshold set to:', (value * 100).toFixed(1) + '%');
   }, []);
 
   const requestPermission = useCallback(async (): Promise<boolean> => {
