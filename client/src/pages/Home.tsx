@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Guitar } from "lucide-react";
+import { Guitar, SkipForward } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import ChordDisplay from "@/components/ChordDisplay";
 import PracticeControls from "@/components/PracticeControls";
 import ChordTypeFilter from "@/components/ChordTypeFilter";
@@ -26,7 +27,9 @@ export default function Home() {
   const [excludeHighFrets, setExcludeHighFrets] = useState(true);
   const [useMicrophoneMode, setUseMicrophoneMode] = useState(false);
   const [enableChordDetection, setEnableChordDetection] = useState(false);
+  const [showNextButton, setShowNextButton] = useState(false);
   const lastChordAdvanceTimeRef = useRef(0);
+  const nextButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -151,6 +154,20 @@ export default function Home() {
     if (currentSessionId) {
       addChordMutation.mutate({ sessionId: currentSessionId, chord: newChord });
     }
+    
+    // Reset next button timer for microphone mode
+    if (useMicrophoneMode) {
+      setShowNextButton(false);
+      if (nextButtonTimerRef.current) {
+        clearTimeout(nextButtonTimerRef.current);
+        nextButtonTimerRef.current = null;
+      }
+      
+      // Start new 10-second timer for next button
+      nextButtonTimerRef.current = setTimeout(() => {
+        setShowNextButton(true);
+      }, 10000);
+    }
   }, [generateRandomChord, currentSessionId, addChordMutation, useMicrophoneMode]);
 
   // Initialize first chord when starting practice (for both modes)
@@ -163,8 +180,21 @@ export default function Home() {
       if (currentSessionId) {
         addChordMutation.mutate({ sessionId: currentSessionId, chord: firstChord });
       }
+      
+      // Start next button timer for first chord in microphone mode
+      if (useMicrophoneMode) {
+        setShowNextButton(false);
+        if (nextButtonTimerRef.current) {
+          clearTimeout(nextButtonTimerRef.current);
+          nextButtonTimerRef.current = null;
+        }
+        
+        nextButtonTimerRef.current = setTimeout(() => {
+          setShowNextButton(true);
+        }, 10000);
+      }
     }
-  }, [isPlaying, selectedChordTypes.length, currentChord, generateRandomChord, currentSessionId, addChordMutation]);
+  }, [isPlaying, selectedChordTypes.length, currentChord, generateRandomChord, currentSessionId, addChordMutation, useMicrophoneMode]);
 
   // Timer for chord changes - samo v intervalnem načinu
   useEffect(() => {
@@ -183,7 +213,38 @@ export default function Home() {
       }
     };
   }, [isPlaying, intervalSeconds, useMicrophoneMode, currentChord, advanceToNextChord]);
+  
+  // Handle microphone mode enable/disable and timer cleanup
+  useEffect(() => {
+    if (useMicrophoneMode && isPlaying && currentChord) {
+      // Start timer when switching to microphone mode with active chord
+      setShowNextButton(false);
+      if (nextButtonTimerRef.current) {
+        clearTimeout(nextButtonTimerRef.current);
+        nextButtonTimerRef.current = null;
+      }
+      
+      nextButtonTimerRef.current = setTimeout(() => {
+        setShowNextButton(true);
+      }, 10000);
+    } else if (!useMicrophoneMode) {
+      // Clear timer when switching out of microphone mode
+      if (nextButtonTimerRef.current) {
+        clearTimeout(nextButtonTimerRef.current);
+        nextButtonTimerRef.current = null;
+      }
+      setShowNextButton(false);
+    }
+  }, [useMicrophoneMode, isPlaying, currentChord]);
 
+  // Clean up next button timer on unmount
+  useEffect(() => {
+    return () => {
+      if (nextButtonTimerRef.current) {
+        clearTimeout(nextButtonTimerRef.current);
+      }
+    };
+  }, []);
 
   const handlePlay = () => {
     setIsPlaying(true);
@@ -199,6 +260,13 @@ export default function Home() {
 
   const handlePause = () => {
     setIsPlaying(false);
+    
+    // Clear next button timer when pausing
+    if (nextButtonTimerRef.current) {
+      clearTimeout(nextButtonTimerRef.current);
+      nextButtonTimerRef.current = null;
+    }
+    setShowNextButton(false);
   };
 
   const handleReset = () => {
@@ -207,6 +275,13 @@ export default function Home() {
     setSessionStart(null);
     setSessionDuration(0);
     setChordsPlayed([]);
+    
+    // Clear next button timer
+    if (nextButtonTimerRef.current) {
+      clearTimeout(nextButtonTimerRef.current);
+      nextButtonTimerRef.current = null;
+    }
+    setShowNextButton(false);
     
     // Končaj trenutno sejo na backend
     if (currentSessionId) {
@@ -327,10 +402,6 @@ export default function Home() {
                     advanceToNextChord();
                   }
                 }}
-                onNextChord={() => {
-                  // Manual advance to next chord
-                  advanceToNextChord();
-                }}
               />
             )}
             
@@ -373,8 +444,8 @@ export default function Home() {
             />
           </div>
 
-          {/* Center Column - Chord Display */}
-          <div className="flex items-center justify-center">
+          {/* Center Column - Chord Display with Next Button */}
+          <div className="flex items-center justify-center gap-6">
             <ChordDisplay 
               chord={currentChord} 
               isPlaying={isPlaying} 
@@ -382,6 +453,22 @@ export default function Home() {
               intervalSeconds={intervalSeconds}
               useMicrophoneMode={useMicrophoneMode}
             />
+            
+            {/* Next Button - appears after 10 seconds in microphone mode */}
+            {useMicrophoneMode && isPlaying && showNextButton && (
+              <div className="flex flex-col items-center">
+                <Button
+                  onClick={advanceToNextChord}
+                  variant="outline"
+                  size="default"
+                  className="min-w-[100px] gap-2"
+                  data-testid="button-next-chord"
+                >
+                  <SkipForward className="w-4 h-4" />
+                  Next
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Right Column - Statistics */}
