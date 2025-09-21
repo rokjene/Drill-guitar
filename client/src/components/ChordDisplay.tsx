@@ -19,12 +19,12 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
   useEffect(() => {
     if (!isPlaying || !chord) return;
     
-    // Takoj pokaži clear
-    setIsBlurred(false);
+    // Takoj zabljuraj diagram (uporabnik ne vidi kako se prima)
+    setIsBlurred(true);
     
-    // Po 50% časa intervala začni blur
+    // Po 50% časa intervala odkrit diagram (lahko preveri)
     const blurTimer = setTimeout(() => {
-      setIsBlurred(true);
+      setIsBlurred(false);
     }, (intervalSeconds * 1000) / 2);
     
     return () => clearTimeout(blurTimer);
