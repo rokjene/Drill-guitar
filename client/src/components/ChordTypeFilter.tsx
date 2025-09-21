@@ -11,16 +11,16 @@ interface ChordTypeFilterProps {
 export default function ChordTypeFilter({ selectedChordTypes, onToggleChordType }: ChordTypeFilterProps) {
   const getChordDescription = (chordType: ChordType) => {
     const descriptions: Record<ChordType, string> = {
-      "dur (6)": "Barre major 6th string",
-      "mol (6)": "Barre minor 6th string", 
-      "dur (5)": "Barre major 5th string",
-      "mol (5)": "Barre minor 5th string",
-      "7dur (6)": "Dominant 7th 6th string",
-      "7mol (6)": "Minor 7th 6th string",
-      "7maj (6)": "Major 7th 6th string",
-      "7dur (5)": "Dominant 7th 5th string",
-      "7mol (5)": "Minor 7th 5th string",
-      "7maj (5)": "Major 7th 5th string"
+      "dur (6)": "Major on 6th string",
+      "mol (6)": "Minor on 6th string", 
+      "dur (5)": "Major on 5th string",
+      "mol (5)": "Minor on 5th string",
+      "7dur (6)": "7 on 6th string",
+      "7mol (6)": "m7 on 6th string",
+      "7maj (6)": "7maj on 6th string",
+      "7dur (5)": "7 on 5th string",
+      "7mol (5)": "m7 on 5th string",
+      "7maj (5)": "7maj on 5th string"
     };
     return descriptions[chordType];
   };
