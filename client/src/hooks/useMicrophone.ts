@@ -321,11 +321,14 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     const timeSinceSilence = now - lastSilenceTimeRef.current;
     
-    // Simple attack detection: significant amplitude increase
+    // Better attack detection: look for sudden jump in RMS level
+    const recentAvgRms = rmsHistoryRef.current.length > 0 
+      ? rmsHistoryRef.current.reduce((a, b) => a + b, 0) / rmsHistoryRef.current.length 
+      : 0;
+    
     const isAttack = (
-      rmsIncrease > 0.02 && 
-      rms > 0.03 && 
-      timeSinceSilence < 1000 // Had silence within last second
+      rms > 0.02 &&               // Strong signal
+      rms > recentAvgRms * 3      // At least 3x higher than recent average (sudden jump)
     );
     
     // Update RMS history for smoothing
@@ -344,15 +347,17 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const timeSinceLastAttack = now - lastAttackTimeRef.current;
     const minAttackInterval = 300; // 300ms minimum between attacks for stability
     
-    // Debug logging for attack detection (more frequent for troubleshooting)
-    if (rms > 0.01 && Math.random() < 0.05) { // Log 5% of frames when there's audio
-      console.log('🔍 Audio Analysis:', {
+    // Debug logging for attack detection - ALWAYS log when RMS is high
+    if (rms > 0.02) { // Log all frames with significant audio
+      console.log('🔍 Attack Analysis:', {
         isAttack,
-        isGuitarLike,
         rms: rms.toFixed(3),
         rmsIncrease: rmsIncrease.toFixed(3),
         timeSinceSilence: timeSinceSilence.toFixed(0),
-        timeSinceLastAttack: timeSinceLastAttack.toFixed(0)
+        isGuitarLike,
+        meetsRmsThreshold: rms > 0.01,
+        meetsIncreaseThreshold: rmsIncrease > 0.01,
+        meetsSilenceThreshold: timeSinceSilence < 2000
       });
     }
     
