@@ -172,8 +172,10 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
 
     // Perform chord detection if audio level is above threshold (lowered for better detection)
     if (rms > 0.01 && analyserRef.current) { // Lower threshold for better sensitivity
+      console.log('🎸 Chord detection triggered! RMS:', rms.toFixed(4));
       try {
         const chordResult = detectChord(analyserRef.current, 0.05);
+        console.log('🎵 Detected chord:', chordResult);
         setDetectedChord(chordResult);
       } catch (error) {
         console.warn('Chord detection error:', error);
