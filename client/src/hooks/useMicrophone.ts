@@ -322,6 +322,12 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     try {
       setError(null);
       
+      // Stop passive listening if it's running to prevent overlapping streams
+      if (isListening) {
+        console.log('Stopping passive listening before starting recording');
+        stopPassiveListening();
+      }
+      
       if (!hasPermission) {
         const granted = await requestPermission();
         if (!granted) return;
@@ -403,7 +409,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       }
       setIsRecording(false);
     }
-  }, [hasPermission, requestPermission, updateAudioLevel, selectedDeviceId]);
+  }, [hasPermission, requestPermission, updateAudioLevel, selectedDeviceId, isListening, stopPassiveListening]);
 
   const stopRecording = useCallback(() => {
     if (mediaStreamRef.current) {

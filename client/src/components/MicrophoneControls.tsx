@@ -99,8 +99,11 @@ export default function MicrophoneControls({
     if (autoStart && !disabled && !isRecording && hasPermission) {
       console.log('Auto-starting microphone recording...');
       startRecording();
+    } else if (disabled && isRecording) {
+      console.log('Stopping recording - practice paused/reset');
+      stopRecording();
     }
-  }, [autoStart, disabled, isRecording, hasPermission, startRecording]);
+  }, [autoStart, disabled, isRecording, hasPermission, startRecording, stopRecording]);
 
   // Auto-request permission and start passive listening when microphone mode is selected
   useEffect(() => {
@@ -120,6 +123,18 @@ export default function MicrophoneControls({
       stopPassiveListening();
     }
   }, [useMicrophoneMode, isListening, stopPassiveListening]);
+
+  // Restart passive listening when device changes (during pause)
+  useEffect(() => {
+    if (isListening && !isRecording && hasPermission && selectedDeviceId) {
+      console.log('Device changed during pause - restarting passive listening');
+      stopPassiveListening();
+      // Small delay to ensure cleanup before restart
+      setTimeout(() => {
+        startPassiveListening();
+      }, 100);
+    }
+  }, [selectedDeviceId, isListening, isRecording, hasPermission, stopPassiveListening, startPassiveListening]);
 
   return (
     <Card className="w-full" data-testid="card-microphone-controls">
@@ -255,13 +270,35 @@ export default function MicrophoneControls({
         
         {/* Debug info for troubleshooting */}
         {availableDevices.length > 0 && (
-          <div className="text-xs text-muted-foreground text-center">
-            Zaznanih {availableDevices.length} mikrofonov
+          <div className="text-xs text-muted-foreground text-center space-y-1">
+            <div>Zaznanih {availableDevices.length} mikrofonov</div>
             {selectedDeviceId && (
-              <span className="block">
+              <div>
                 Izbran: {availableDevices.find(d => d.deviceId === selectedDeviceId)?.label || 'Unknown'}
-              </span>
+              </div>
             )}
+            <div>Status: 
+              {isRecording && ' Snema'} 
+              {isListening && !isRecording && ' Posluša'} 
+              {!isListening && !isRecording && ' Neaktiven'}
+            </div>
+            {hasPermission && (
+              <div>
+                Audio Level Test: {audioLevel > 0.001 ? '✅ Zaznava zvok' : '❌ Ni zvoka'}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Troubleshooting Guide */}
+        {hasPermission && audioLevel < 0.001 && isListening && (
+          <div className="text-xs text-yellow-600 dark:text-yellow-400 text-center p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded">
+            <div className="font-medium">Ni zvoka zaznano:</div>
+            <div>1. Preveri da mikrofon ni utišan</div>
+            <div>2. Poskusi govoriti ali tapkati ob mikrofon</div>
+            <div>3. Preveri mikrofon v Windows nastavitvah</div>
+            <div>4. Poskusi izbrati drugi mikrofon zgoraj</div>
+            <div>5. Poskusi brezžične slušalke z mikrofonom</div>
           </div>
         )}
 
