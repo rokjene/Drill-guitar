@@ -327,6 +327,10 @@ export default function Home() {
                     advanceToNextChord();
                   }
                 }}
+                onNextChord={() => {
+                  // Manual advance to next chord
+                  advanceToNextChord();
+                }}
               />
             )}
             

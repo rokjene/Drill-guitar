@@ -16,7 +16,7 @@ interface ChordDisplayProps {
 export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false, intervalSeconds = 5, useMicrophoneMode = false }: ChordDisplayProps) {
   const [isBlurred, setIsBlurred] = useState(false);
   
-  // Blur efekt - 2 sekundi v microphone modu, 50% interval časa v interval modu
+  // Blur efekt - 5 sekund v microphone modu, 50% interval časa v interval modu
   useEffect(() => {
     if (!isPlaying || !chord) return;
     
@@ -25,7 +25,7 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
     
     // Določi čas odbluranja
     const blurDurationMs = useMicrophoneMode 
-      ? 2000 // Fiksno 2 sekundi v microphone modu
+      ? 5000 // Fiksno 5 sekund v microphone modu
       : (intervalSeconds * 1000) / 2; // 50% interval časa v interval modu
     
     // Po določenem času odkrit diagram (lahko preveri)

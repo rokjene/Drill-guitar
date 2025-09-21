@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Mic, MicOff, AlertTriangle, Volume2, CheckCircle, Target, Settings } from "lucide-react";
+import { Mic, MicOff, AlertTriangle, Volume2, CheckCircle, Target, Settings, SkipForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -16,6 +16,7 @@ interface MicrophoneControlsProps {
   targetChord?: Chord | null;
   onChordMatched?: () => void; // When target chord is correctly played
   onChordDetected?: () => void; // When any chord is detected
+  onNextChord?: () => void; // Manual next chord button
   autoStart?: boolean; // Auto-start recording when practice begins
   useMicrophoneMode?: boolean; // Whether microphone mode is active
   enableChordDetection?: boolean; // Whether chord detection should be performed
@@ -26,7 +27,8 @@ export default function MicrophoneControls({
   disabled = false, 
   targetChord, 
   onChordMatched, 
-  onChordDetected, 
+  onChordDetected,
+  onNextChord,
   autoStart = false, 
   useMicrophoneMode = false,
   enableChordDetection = false
@@ -68,26 +70,26 @@ export default function MicrophoneControls({
     }
   }, [audioLevel, isRecording, onAudioData]);
 
-  // Detect when a chord is successfully matched and call callback (only when not disabled)
+  // Detect when a chord is successfully matched and call callback (only when chord detection is enabled and not disabled)
   useEffect(() => {
-    if (disabled) return; // Don't trigger callbacks when paused
+    if (disabled || !enableChordDetection) return; // Only trigger exact matches when chord detection is enabled
     
     if (comparison && comparison.isMatch && !prevMatchRef.current && onChordMatched) {
       onChordMatched();
     }
     prevMatchRef.current = comparison?.isMatch || false;
-  }, [comparison, onChordMatched, disabled]);
+  }, [comparison, onChordMatched, disabled, enableChordDetection]);
 
-  // Detect when any chord is detected and call callback (only when not disabled and chord detection is enabled)
+  // Detect when any chord is detected and call callback (always in microphone mode, regardless of chord detection setting)
   useEffect(() => {
-    if (disabled || !enableChordDetection) return; // Don't advance when paused or chord detection disabled
+    if (disabled) return; // Don't advance when paused
     
     const hasDetectedChord = detectedChord && detectedChord.possibleChords.length > 0;
     if (hasDetectedChord && !prevDetectedRef.current && onChordDetected) {
-      onChordDetected();
+      onChordDetected(); // Always advance when any chord is detected in microphone mode
     }
     prevDetectedRef.current = hasDetectedChord || false;
-  }, [detectedChord, onChordDetected, disabled, enableChordDetection]);
+  }, [detectedChord, onChordDetected, disabled]);
 
   // Load devices on mount if permission is granted
   useEffect(() => {
@@ -232,6 +234,22 @@ export default function MicrophoneControls({
                 Pritisni "Start Practice" za začetek vadbe z mikrofonom
               </div>
             )}
+          </div>
+        )}
+
+        {/* Next Button - Show during practice in microphone mode */}
+        {hasPermission && isRecording && onNextChord && (
+          <div className="flex justify-center">
+            <Button
+              onClick={onNextChord}
+              variant="outline"
+              size="default"
+              className="min-w-[120px] gap-2"
+              data-testid="button-next-chord"
+            >
+              <SkipForward className="w-4 h-4" />
+              Next
+            </Button>
           </div>
         )}
 
