@@ -316,11 +316,19 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
     const rms = Math.sqrt(sum / dataArrayRef.current.length);
     
+    // ALWAYS update audio level in UI regardless of sensitivity
     setAudioLevel(rms);
     
     // Basic execution check
     if (Math.random() < 0.01) { // Log 1% of frames to confirm execution
       console.log('📊 Audio Update:', rms.toFixed(3));
+    }
+    
+    // MINIMUM VOLUME GATE - Check sensitivity BEFORE doing any attack detection
+    if (rms < sensitivityThresholdRef.current) {
+      // Too quiet for chord detection - skip attack analysis but continue audio level updates
+      // Animation loop continues automatically at the end of this function
+      return; // Exit early, don't do attack detection
     }
     
     // Simplified attack detection with silence tracking
@@ -345,12 +353,6 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     // Check if enough time has passed since last attack detection
     const timeSinceLastDetection = now - lastAttackDetectionTimeRef.current;
     const minDetectionInterval = 300; // Minimum 300ms between detections
-    
-    // MINIMUM VOLUME GATE - Absolute threshold that overrides everything
-    if (rms < sensitivityThresholdRef.current) {
-      // Too quiet - ignore completely regardless of any other factors
-      return; // Exit early, don't even check for attacks
-    }
 
     // Different thresholds for guitar vs non-guitar sounds
     const isAttack = isGuitarSound ? (
