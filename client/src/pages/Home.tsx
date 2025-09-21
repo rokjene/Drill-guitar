@@ -22,7 +22,7 @@ export default function Home() {
   const [chordsPerMinute, setChordsPerMinute] = useState<number | null>(null);
   const [showChordDiagram, setShowChordDiagram] = useState(false);
   const [excludeHighFrets, setExcludeHighFrets] = useState(true);
-  const [useMicrophoneMode, setUseMicrophoneMode] = useState(false);
+  const [useMicrophoneMode, setUseMicrophoneMode] = useState(true);
   const [showNextButton, setShowNextButton] = useState(false);
   const lastChordAdvanceTimeRef = useRef(0);
   const nextButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -263,7 +263,7 @@ export default function Home() {
             </div>
             <div>
               <h1 className="text-xl font-display font-bold" data-testid="text-app-title">
-                Guitar Barre Chord Practice
+                Guitar Chords Drill
               </h1>
             </div>
           </div>
@@ -420,8 +420,9 @@ export default function Home() {
             <h3 className="font-semibold mb-2">How to Practice</h3>
             <p className="text-sm text-muted-foreground">
               Start the practice session and play each chord as it appears. 
-              Adjust the interval time to match your skill level. 
-              Select which chord types you want to practice in the filter.
+              In interval mode, chords change automatically at set intervals. 
+              In microphone mode, chords advance when the app detects any sound above the sensitivity threshold. 
+              Adjust settings to match your skill level and select which chord types to practice.
             </p>
           </div>
         </div>
