@@ -171,11 +171,11 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       console.log('Audio detected! RMS:', rms.toFixed(4));
     }
 
-    // Perform chord detection if audio level is above threshold (lowered for better detection)
-    if (rms > 0.01 && analyserRef.current) { // Lower threshold for better sensitivity
+    // Perform chord detection if audio level is above threshold (guitar-specific threshold)
+    if (rms > 0.05 && analyserRef.current) { // Higher threshold for guitar vs whistling/vocals
       console.log('🎸 Chord detection triggered! RMS:', rms.toFixed(4));
       try {
-        const chordResult = detectChord(analyserRef.current, 0.05);
+        const chordResult = detectChord(analyserRef.current, 0.12); // Stricter threshold for guitar harmonics
         console.log('🎵 Detected chord:', chordResult);
         setDetectedChord(chordResult);
       } catch (error) {

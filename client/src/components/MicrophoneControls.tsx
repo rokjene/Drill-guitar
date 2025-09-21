@@ -18,6 +18,7 @@ interface MicrophoneControlsProps {
   onChordDetected?: () => void; // When any chord is detected
   autoStart?: boolean; // Auto-start recording when practice begins
   useMicrophoneMode?: boolean; // Whether microphone mode is active
+  enableChordDetection?: boolean; // Whether chord detection should be performed
 }
 
 export default function MicrophoneControls({ 
@@ -27,7 +28,8 @@ export default function MicrophoneControls({
   onChordMatched, 
   onChordDetected, 
   autoStart = false, 
-  useMicrophoneMode = false 
+  useMicrophoneMode = false,
+  enableChordDetection = false
 }: MicrophoneControlsProps) {
   const {
     isRecording,
@@ -48,11 +50,11 @@ export default function MicrophoneControls({
     stopPassiveListening
   } = useMicrophone();
 
-  // Calculate chord comparison
+  // Calculate chord comparison (only when chord detection is enabled)
   const comparison = useMemo(() => {
-    if (!detectedChord || !targetChord) return null;
+    if (!enableChordDetection || !detectedChord || !targetChord) return null;
     return compareChords(detectedChord, targetChord);
-  }, [detectedChord, targetChord]);
+  }, [enableChordDetection, detectedChord, targetChord]);
 
   // Track previous match state to detect new matches
   const prevMatchRef = useRef(false);
@@ -76,16 +78,16 @@ export default function MicrophoneControls({
     prevMatchRef.current = comparison?.isMatch || false;
   }, [comparison, onChordMatched, disabled]);
 
-  // Detect when any chord is detected and call callback (only when not disabled)
+  // Detect when any chord is detected and call callback (only when not disabled and chord detection is enabled)
   useEffect(() => {
-    if (disabled) return; // Don't advance when paused
+    if (disabled || !enableChordDetection) return; // Don't advance when paused or chord detection disabled
     
     const hasDetectedChord = detectedChord && detectedChord.possibleChords.length > 0;
     if (hasDetectedChord && !prevDetectedRef.current && onChordDetected) {
       onChordDetected();
     }
     prevDetectedRef.current = hasDetectedChord || false;
-  }, [detectedChord, onChordDetected, disabled]);
+  }, [detectedChord, onChordDetected, disabled, enableChordDetection]);
 
   // Load devices on mount if permission is granted
   useEffect(() => {

@@ -10,25 +10,31 @@ interface ChordDisplayProps {
   isPlaying: boolean;
   showChordDiagram?: boolean;
   intervalSeconds?: number;
+  useMicrophoneMode?: boolean;
 }
 
-export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false, intervalSeconds = 5 }: ChordDisplayProps) {
+export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false, intervalSeconds = 5, useMicrophoneMode = false }: ChordDisplayProps) {
   const [isBlurred, setIsBlurred] = useState(false);
   
-  // Blur efekt za 50% časa intervala
+  // Blur efekt - 2 sekundi v microphone modu, 50% interval časa v interval modu
   useEffect(() => {
     if (!isPlaying || !chord) return;
     
     // Takoj zabljuraj diagram (uporabnik ne vidi kako se prima)
     setIsBlurred(true);
     
-    // Po 50% časa intervala odkrit diagram (lahko preveri)
+    // Določi čas odbluranja
+    const blurDurationMs = useMicrophoneMode 
+      ? 2000 // Fiksno 2 sekundi v microphone modu
+      : (intervalSeconds * 1000) / 2; // 50% interval časa v interval modu
+    
+    // Po določenem času odkrit diagram (lahko preveri)
     const blurTimer = setTimeout(() => {
       setIsBlurred(false);
-    }, (intervalSeconds * 1000) / 2);
+    }, blurDurationMs);
     
     return () => clearTimeout(blurTimer);
-  }, [chord, isPlaying, intervalSeconds]);
+  }, [chord, isPlaying, intervalSeconds, useMicrophoneMode]);
   const getChordTypeColor = (chordType: string) => {
     if (chordType.includes("dur")) return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200";
     if (chordType.includes("mol")) return "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200";
