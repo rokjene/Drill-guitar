@@ -255,8 +255,12 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
         mid: avgMid.toFixed(1), 
         high: avgHigh.toFixed(1),
         whistle: avgWhistle.toFixed(1),
-        isGuitar: isGuitarLike,
-        isWhistle: isLikelyWhistle
+        spectralCentroid: spectralCentroid.toFixed(1),
+        hasBass,
+        hasBalancedMids,
+        isWhistle: isLikelyWhistle,
+        isVoice: isLikelyVoice,
+        isGuitar: isGuitarLike
       });
     }
     
