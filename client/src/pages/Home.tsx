@@ -320,9 +320,9 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Main Content - Move chord display higher on screen */}
+      {/* Main Content - Mobile-first layout */}
       <main className="container mx-auto px-4 py-4">
-        {/* Top Section - Practice Controls */}
+        {/* 1. Practice Controls - vedno prvi */}
         <div className="mb-8">
           <PracticeControls
             isPlaying={isPlaying}
@@ -344,8 +344,64 @@ export default function Home() {
           )}
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Left Column - Settings */}
+        {/* 2. Chord Display - takoj za practice controls */}
+        <div className="mb-8 flex items-start justify-center gap-6">
+          <ChordDisplay 
+            chord={currentChord} 
+            isPlaying={isPlaying} 
+            showChordDiagram={showChordDiagram} 
+            intervalSeconds={intervalSeconds}
+            useMicrophoneMode={useMicrophoneMode}
+          />
+          
+          {/* Next Button - appears after 10 seconds in microphone mode */}
+          {useMicrophoneMode && isPlaying && showNextButton && (
+            <div className="flex flex-col items-center">
+              <Button
+                onClick={advanceToNextChord}
+                variant="outline"
+                size="default"
+                className="min-w-[100px] gap-2"
+                data-testid="button-next-chord"
+              >
+                <SkipForward className="w-4 h-4" />
+                Next
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* 3. Microphone Controls v microphone mode */}
+        {useMicrophoneMode && (
+          <div className="mb-8">
+            <MicrophoneControls 
+              disabled={!isPlaying}
+              targetChord={currentChord}
+              autoStart={isPlaying && useMicrophoneMode} // Auto-start only in microphone mode
+              useMicrophoneMode={useMicrophoneMode}
+              enableChordDetection={false}
+              onAudioData={(audioLevel) => {
+                // Audio level monitoring only for debugging
+                if (audioLevel > 0.001) {
+                  console.log('Audio level:', audioLevel);
+                }
+              }}
+              onChordDetected={() => {
+                // Advance when any chord is detected in microphone mode
+                if (useMicrophoneMode) {
+                  advanceToNextChord();
+                }
+              }}
+              onChordMatched={() => {
+                // Not used since chord detection is disabled
+              }}
+            />
+          </div>
+        )}
+
+        {/* 4. Spodnji grid za nastavitve in statistike */}
+        <div className="grid lg:grid-cols-2 gap-8">
+          {/* Settings Column */}
           <div className="space-y-6">
             {/* Practice Mode Selection */}
             <Card>
@@ -419,61 +475,8 @@ export default function Home() {
             />
           </div>
 
-          {/* Center Column - Chord Display with Next Button - Aligned with Practice Mode */}
-          <div className="flex items-start justify-center gap-6">
-            <ChordDisplay 
-              chord={currentChord} 
-              isPlaying={isPlaying} 
-              showChordDiagram={showChordDiagram} 
-              intervalSeconds={intervalSeconds}
-              useMicrophoneMode={useMicrophoneMode}
-            />
-            
-            {/* Next Button - appears after 10 seconds in microphone mode */}
-            {useMicrophoneMode && isPlaying && showNextButton && (
-              <div className="flex flex-col items-center">
-                <Button
-                  onClick={advanceToNextChord}
-                  variant="outline"
-                  size="default"
-                  className="min-w-[100px] gap-2"
-                  data-testid="button-next-chord"
-                >
-                  <SkipForward className="w-4 h-4" />
-                  Next
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {/* Right Column - Microphone Controls (when active) + Statistics */}
-          <div className="space-y-6">
-            {/* Microphone Controls - na desni strani v microphone mode */}
-            {useMicrophoneMode && (
-              <MicrophoneControls 
-                disabled={!isPlaying}
-                targetChord={currentChord}
-                autoStart={isPlaying && useMicrophoneMode} // Auto-start only in microphone mode
-                useMicrophoneMode={useMicrophoneMode}
-                enableChordDetection={false}
-                onAudioData={(audioLevel) => {
-                  // Audio level monitoring only for debugging
-                  if (audioLevel > 0.001) {
-                    console.log('Audio level:', audioLevel);
-                  }
-                }}
-                onChordDetected={() => {
-                  // Advance when any chord is detected in microphone mode
-                  if (useMicrophoneMode) {
-                    advanceToNextChord();
-                  }
-                }}
-                onChordMatched={() => {
-                  // Not used since chord detection is disabled
-                }}
-              />
-            )}
-            
+          {/* Statistics Column */}
+          <div>
             <PracticeStats
               sessionDuration={sessionDuration}
               chordsPlayed={chordsPlayed}
