@@ -52,18 +52,11 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
   }
 
   return (
-    <Card className="w-full max-w-md mx-auto p-12 text-center">
+    <Card className="w-full max-w-md mx-auto p-12 text-center relative">
       <div className="space-y-6">
         <div className="space-y-2">
-          <div className="flex items-center justify-center gap-4">
-            <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
-              {formatChordDisplay(chord.tone, chord.chordType).main}
-            </div>
-            {chordsPerMinute !== null && (
-              <div className="text-2xl font-bold text-green-600 dark:text-green-400" data-testid="text-cpm">
-                {chordsPerMinute}
-              </div>
-            )}
+          <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
+            {formatChordDisplay(chord.tone, chord.chordType).main}
           </div>
           <div className="text-lg text-muted-foreground" data-testid="text-string-number">
             {formatChordDisplay(chord.tone, chord.chordType).string}. string
@@ -79,6 +72,13 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
         
         {isPlaying && (
           <div className="w-4 h-4 bg-green-500 rounded-full mx-auto animate-pulse" data-testid="indicator-playing" />
+        )}
+        
+        {/* CPM Counter - bottom right corner */}
+        {chordsPerMinute !== null && (
+          <div className="absolute bottom-4 right-4 text-xl font-bold text-green-600 dark:text-green-400" data-testid="text-cpm">
+            {chordsPerMinute} chord/min
+          </div>
         )}
       </div>
     </Card>

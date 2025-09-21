@@ -57,7 +57,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const peakHistoryRef = useRef<number[]>([]);
   const silenceThresholdRef = useRef<number>(0.005);
   const lastSilenceTimeRef = useRef<number>(0);
-  const sensitivityThresholdRef = useRef<number>(0.10); // Default 10%
+  const sensitivityThresholdRef = useRef<number>(0.005); // Default 0.5% - much more sensitive
 
   // Check for microphone permission on mount
   useEffect(() => {

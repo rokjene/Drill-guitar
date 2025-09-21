@@ -30,8 +30,8 @@ export default function MicrophoneControls({
   useMicrophoneMode = false,
   enableChordDetection = false
 }: MicrophoneControlsProps) {
-  // Sensitivity setting (1-50% range, default 10%)
-  const [sensitivity, setSensitivity] = useState([10]);
+  // Sensitivity setting (0.1-10% range, default 0.5%)
+  const [sensitivity, setSensitivity] = useState([0.5]);
   
   const {
     isRecording,
@@ -227,9 +227,9 @@ export default function MicrophoneControls({
             <Slider
               value={sensitivity}
               onValueChange={setSensitivity}
-              max={50}
-              min={1}
-              step={1}
+              max={5}
+              min={0.1}
+              step={0.1}
               className="w-full"
               data-testid="slider-sensitivity"
             />

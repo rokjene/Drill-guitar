@@ -33,10 +33,12 @@ export default function Home() {
 
   // Calculate chords per minute
   const calculateCPM = useCallback(() => {
-    if (chordsPlayed.length >= 5 && firstChordTime) {
+    if (chordsPlayed.length >= 2 && firstChordTime) {
       const now = new Date();
       const minutesElapsed = (now.getTime() - firstChordTime.getTime()) / (1000 * 60);
-      const cpm = Math.floor(chordsPlayed.length / minutesElapsed);
+      // Don't count the first chord - it's just the timing start
+      const chordsCountedForRate = chordsPlayed.length - 1;
+      const cpm = Math.floor(chordsCountedForRate / minutesElapsed);
       setChordsPerMinute(cpm);
     }
   }, [chordsPlayed.length, firstChordTime]);
