@@ -243,8 +243,9 @@ export default function Home() {
             {/* Microphone Controls */}
             <MicrophoneControls 
               disabled={!isPlaying}
+              targetChord={currentChord}
               onAudioData={(audioLevel) => {
-                // TODO: Implement chord detection based on audio level
+                // Audio level monitoring
                 console.log('Audio level:', audioLevel);
               }}
             />

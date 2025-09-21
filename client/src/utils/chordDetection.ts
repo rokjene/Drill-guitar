@@ -234,6 +234,58 @@ export function detectChord(
 /**
  * Compare detected chord with target chord
  */
+/**
+ * Map chord type to comparison name
+ */
+function getChordComparisonName(tone: string, chordType: string): string {
+  // Handle the actual chord types from schema
+  if (chordType.includes('dur')) {
+    if (chordType.includes('7')) {
+      return `${tone}7`; // Seventh chord
+    }
+    return tone; // Major chord
+  } else if (chordType.includes('mol')) {
+    if (chordType.includes('7')) {
+      return `${tone}m7`; // Minor seventh
+    }
+    return `${tone}m`; // Minor chord
+  } else if (chordType.includes('7maj')) {
+    return `${tone}maj7`; // Major seventh
+  }
+  
+  // Fallback for any other types
+  return tone;
+}
+
+/**
+ * Format chord display name
+ */
+function formatChordDisplayName(tone: string, chordType: string): string {
+  switch (chordType) {
+    case 'maj':
+    case 'major':
+      return tone;
+    case 'm':
+    case 'min':
+    case 'minor':
+      return `${tone}m`;
+    case '7':
+      return `${tone}7`;
+    case 'maj7':
+    case 'M7':
+      return `${tone}maj7`;
+    case 'm7':
+    case 'min7':
+      return `${tone}m7`;
+    case 'dim':
+      return `${tone}dim`;
+    case 'aug':
+      return `${tone}aug`;
+    default:
+      return `${tone}${chordType}`;
+  }
+}
+
 export function compareChords(
   detectedChord: ChordDetectionResult,
   targetChord: { tone: string; chordType: string }
@@ -250,9 +302,9 @@ export function compareChords(
     };
   }
   
-  // Create target chord name for comparison
-  const targetChordName = targetChord.chordType.includes('m') ? 
-    `${targetChord.tone}m` : targetChord.tone;
+  // Create target chord name for comparison using proper mapping
+  const targetChordName = getChordComparisonName(targetChord.tone, targetChord.chordType);
+  const displayChordName = formatChordDisplayName(targetChord.tone, targetChord.chordType);
   
   // Check for exact match
   const isExactMatch = detectedChord.possibleChords.includes(targetChordName);
@@ -265,9 +317,29 @@ export function compareChords(
     };
   }
   
-  // Check for partial matches (same root note)
+  // Check if this is a complex chord type that our detector doesn't support
+  const isBasicChord = targetChord.chordType.includes('dur') && !targetChord.chordType.includes('7') ||
+                       targetChord.chordType.includes('mol') && !targetChord.chordType.includes('7');
+  const isComplexChord = !isBasicChord;
   const hasMatchingRoot = detectedChord.rootNote === targetChord.tone;
   
+  if (isComplexChord && hasMatchingRoot) {
+    return {
+      isMatch: false,
+      similarity: detectedChord.confidence * 0.3,
+      feedback: `Zaznan ${detectedChord.possibleChords[0] || 'osnovni akord'}. Ciljni akord ${displayChordName} je napredna vrsta - detektor podpira le osnovne akorde.`
+    };
+  }
+  
+  if (isComplexChord) {
+    return {
+      isMatch: false,
+      similarity: 0,
+      feedback: `Ciljni akord ${displayChordName} je napredna vrsta. Detektor trenutno podpira le osnovne velike in male akorde.`
+    };
+  }
+  
+  // Check for partial matches (same root note for basic chords)
   if (hasMatchingRoot) {
     return {
       isMatch: false,
@@ -279,6 +351,6 @@ export function compareChords(
   return {
     isMatch: false,
     similarity: 0,
-    feedback: `Zaznan akord: ${detectedChord.possibleChords[0] || 'neznano'}. Ciljni akord: ${targetChordName}.`
+    feedback: `Zaznan akord: ${detectedChord.possibleChords[0] || 'neznano'}. Ciljni akord: ${displayChordName}.`
   };
 }

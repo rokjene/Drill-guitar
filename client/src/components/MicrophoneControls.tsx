@@ -1,18 +1,21 @@
 import { useEffect } from "react";
-import { Mic, MicOff, AlertTriangle, Volume2 } from "lucide-react";
+import { Mic, MicOff, AlertTriangle, Volume2, CheckCircle, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useMicrophone } from "@/hooks/useMicrophone";
 import type { DetectedNote } from "@/utils/chordDetection";
+import { compareChords } from "@/utils/chordDetection";
+import type { Chord } from "@shared/schema";
 
 interface MicrophoneControlsProps {
   onAudioData?: (audioLevel: number) => void;
   disabled?: boolean;
+  targetChord?: Chord | null;
 }
 
-export default function MicrophoneControls({ onAudioData, disabled = false }: MicrophoneControlsProps) {
+export default function MicrophoneControls({ onAudioData, disabled = false, targetChord }: MicrophoneControlsProps) {
   const {
     isRecording,
     hasPermission,
@@ -148,7 +151,7 @@ export default function MicrophoneControls({ onAudioData, disabled = false }: Mi
           </div>
         )}
 
-        {/* Chord Detection Results */}
+        {/* Chord Detection Results and Feedback */}
         {isRecording && detectedChord && (
           <div className="space-y-3 p-4 bg-muted/50 rounded-lg">
             <div className="text-sm font-medium text-center">Zaznan akord:</div>
@@ -180,6 +183,60 @@ export default function MicrophoneControls({ onAudioData, disabled = false }: Mi
                 ).join(', ')}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Chord Comparison Feedback */}
+        {isRecording && targetChord && detectedChord && (
+          <div className="space-y-2">
+            {(() => {
+              const comparison = compareChords(detectedChord, targetChord);
+              return (
+                <div className={`p-3 rounded-lg text-center ${
+                  comparison.isMatch 
+                    ? "bg-green-100 dark:bg-green-900/30 border border-green-200 dark:border-green-800"
+                    : "bg-orange-100 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800"
+                }`}>
+                  <div className={`text-sm font-medium flex items-center justify-center gap-2 ${
+                    comparison.isMatch 
+                      ? "text-green-800 dark:text-green-200"
+                      : "text-orange-800 dark:text-orange-200"
+                  }`}>
+                    {comparison.isMatch ? (
+                      <>
+                        <CheckCircle className="w-4 h-4" />
+                        Pravilen akord!
+                      </>
+                    ) : (
+                      <>
+                        <Target className="w-4 h-4" />
+                        Poskusi znova
+                      </>
+                    )}
+                  </div>
+                  <div className={`text-xs mt-1 ${
+                    comparison.isMatch 
+                      ? "text-green-700 dark:text-green-300"
+                      : "text-orange-700 dark:text-orange-300"
+                  }`} data-testid="text-chord-feedback">
+                    {comparison.feedback}
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Ciljni akord: {(() => {
+                      // Handle the actual chord types from schema
+                      if (targetChord.chordType.includes('dur')) {
+                        return targetChord.tone; // Major chord
+                      } else if (targetChord.chordType.includes('mol')) {
+                        return `${targetChord.tone}m`; // Minor chord
+                      } else if (targetChord.chordType.includes('7')) {
+                        return `${targetChord.tone}7`; // Seventh chord
+                      }
+                      return `${targetChord.tone}${targetChord.chordType}`;
+                    })()}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         )}
 
