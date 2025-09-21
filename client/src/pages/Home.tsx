@@ -33,13 +33,17 @@ export default function Home() {
 
   // Calculate chords per minute
   const calculateCPM = useCallback(() => {
+    console.log("CPM Calculation - chords played:", chordsPlayed.length, "firstChordTime:", firstChordTime);
     if (chordsPlayed.length >= 2 && firstChordTime) {
       const now = new Date();
       const minutesElapsed = (now.getTime() - firstChordTime.getTime()) / (1000 * 60);
       // Don't count the first chord - it's just the timing start
       const chordsCountedForRate = chordsPlayed.length - 1;
       const cpm = Math.floor(chordsCountedForRate / minutesElapsed);
+      console.log("Setting CPM to:", cpm, "chordsCountedForRate:", chordsCountedForRate, "minutesElapsed:", minutesElapsed);
       setChordsPerMinute(cpm);
+    } else {
+      console.log("CPM not calculated - condition not met");
     }
   }, [chordsPlayed.length, firstChordTime]);
 
@@ -93,9 +97,12 @@ export default function Home() {
     setCurrentChord(newChord);
     setChordsPlayed(prev => {
       const newChordsPlayed = [...prev, newChord];
+      console.log("New chord added. Total chords now:", newChordsPlayed.length);
       // Set first chord time if this is the first chord
       if (newChordsPlayed.length === 1) {
-        setFirstChordTime(new Date());
+        const firstTime = new Date();
+        setFirstChordTime(firstTime);
+        console.log("First chord time set:", firstTime);
       }
       return newChordsPlayed;
     });
