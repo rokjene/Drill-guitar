@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function Home() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentChord, setCurrentChord] = useState<Chord | null>(null);
-  const [intervalSeconds, setIntervalSeconds] = useState(3);
+  const [intervalSeconds, setIntervalSeconds] = useState(5);
   const [selectedChordTypes, setSelectedChordTypes] = useState<ChordType[]>([...CHORD_TYPES]);
   const [sessionStart, setSessionStart] = useState<Date | null>(null);
   const [sessionDuration, setSessionDuration] = useState(0);
@@ -280,7 +280,7 @@ export default function Home() {
 
           {/* Center Column - Chord Display */}
           <div className="flex items-center justify-center">
-            <ChordDisplay chord={currentChord} isPlaying={isPlaying} showChordDiagram={showChordDiagram} />
+            <ChordDisplay chord={currentChord} isPlaying={isPlaying} showChordDiagram={showChordDiagram} intervalSeconds={intervalSeconds} />
           </div>
 
           {/* Right Column - Statistics */}

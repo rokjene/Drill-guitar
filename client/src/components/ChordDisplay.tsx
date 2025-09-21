@@ -3,14 +3,32 @@ import { Badge } from "@/components/ui/badge";
 import type { Chord } from "@shared/schema";
 import { formatChordDisplay, getChordDiagram } from "@shared/schema";
 import ChordDiagram from "./ChordDiagram";
+import { useState, useEffect } from "react";
 
 interface ChordDisplayProps {
   chord: Chord | null;
   isPlaying: boolean;
   showChordDiagram?: boolean;
+  intervalSeconds?: number;
 }
 
-export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false }: ChordDisplayProps) {
+export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false, intervalSeconds = 5 }: ChordDisplayProps) {
+  const [isBlurred, setIsBlurred] = useState(false);
+  
+  // Blur efekt za 50% časa intervala
+  useEffect(() => {
+    if (!isPlaying || !chord) return;
+    
+    // Takoj pokaži clear
+    setIsBlurred(false);
+    
+    // Po 50% časa intervala začni blur
+    const blurTimer = setTimeout(() => {
+      setIsBlurred(true);
+    }, (intervalSeconds * 1000) / 2);
+    
+    return () => clearTimeout(blurTimer);
+  }, [chord, isPlaying, intervalSeconds]);
   const getChordTypeColor = (chordType: string) => {
     if (chordType.includes("dur")) return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200";
     if (chordType.includes("mol")) return "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200";
@@ -26,7 +44,7 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
       <div className="space-y-6">
         {chord ? (
           <>
-            <div className="space-y-2">
+            <div className={`space-y-2 transition-all duration-300 ${isBlurred ? 'blur-md' : 'blur-0'}`}>
               <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
                 {formatChordDisplay(chord.tone, chord.chordType).main}
               </div>

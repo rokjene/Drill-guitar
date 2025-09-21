@@ -155,7 +155,7 @@ export const chordSchema = z.object({
 });
 
 export const practiceSessionSchema = z.object({
-  intervalSeconds: z.number().min(1).max(10),
+  intervalSeconds: z.number().min(1).max(20),
   selectedChordTypes: z.array(z.enum(CHORD_TYPES)).min(1)
 });
 

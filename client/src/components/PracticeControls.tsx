@@ -63,7 +63,7 @@ export default function PracticeControls({
         <Slider
           value={[intervalSeconds]}
           onValueChange={(value) => onIntervalChange(value[0])}
-          max={10}
+          max={20}
           min={1}
           step={0.5}
           className="w-full"
@@ -71,7 +71,7 @@ export default function PracticeControls({
         />
         <div className="flex justify-between text-xs text-muted-foreground">
           <span>1s</span>
-          <span>10s</span>
+          <span>20s</span>
         </div>
       </div>
     </Card>
