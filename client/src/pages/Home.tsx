@@ -397,8 +397,14 @@ export default function Home() {
                   }
                 }}
                 onChordDetected={() => {
-                  // Advance to next chord when any chord is detected (only in mic mode)
-                  if (useMicrophoneMode) {
+                  // Advance when any chord is detected - only when chord accuracy is OFF
+                  if (useMicrophoneMode && !enableChordDetection) {
+                    advanceToNextChord();
+                  }
+                }}
+                onChordMatched={() => {
+                  // Advance when target chord is matched - only when chord accuracy is ON
+                  if (useMicrophoneMode && enableChordDetection) {
                     advanceToNextChord();
                   }
                 }}
