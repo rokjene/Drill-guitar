@@ -225,19 +225,18 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
     const spectralCentroid = magnitudeSum > 0 ? weightedSum / magnitudeSum : 0;
     
-    // More aggressive whistle and voice detection
+    // Much more aggressive whistle and voice detection
     const isLikelyWhistle = (
-      whistleScore > 2.0 && 
-      avgBass < 15 && 
-      spectralCentroid > 1500 && 
-      spectralCentroid < 3500
+      whistleScore > 1.0 ||       // Lower ratio threshold  
+      (avgWhistle > 25 && avgBass < 12) ||  // High whistle energy, low bass
+      (spectralCentroid > 1200 && spectralCentroid < 4000 && avgBass < 20) // Focused high frequency
     );
     
     const isLikelyVoice = (
-      avgWhistle > 40 && 
-      avgBass < 12 && 
-      avgMid < 30 && 
-      spectralCentroid > 800
+      avgWhistle > 30 && 
+      avgBass < 15 && 
+      avgMid < 25 && 
+      spectralCentroid > 600
     );
     
     // Guitar should have strong fundamentals (bass), rich harmonics (mid), and lower spectral centroid
@@ -322,6 +321,9 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     const timeSinceSilence = now - lastSilenceTimeRef.current;
     
+    // Guitar frequency analysis: Check for guitar-like harmonics FIRST
+    const isGuitarSound = analyzeGuitarFrequencies(frequencyBinsRef.current);
+    
     // Better attack detection: look for sudden jump in RMS level
     const recentAvgRms = rmsHistoryRef.current.length > 0 
       ? rmsHistoryRef.current.reduce((a, b) => a + b, 0) / rmsHistoryRef.current.length 
@@ -331,11 +333,17 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const timeSinceLastDetection = now - lastAttackDetectionTimeRef.current;
     const minDetectionInterval = 300; // Minimum 300ms between detections
     
-    const isAttack = (
-      rms > 0.05 &&                      // Much stronger signal required
-      rms > recentAvgRms * 5 &&          // At least 5x higher than recent average (bigger jump)
-      rms > 0.01 &&                      // Minimum absolute threshold to avoid noise
-      timeSinceLastDetection > minDetectionInterval  // Enough time since last detection
+    // Different thresholds for guitar vs non-guitar sounds
+    const isAttack = isGuitarSound ? (
+      // More sensitive for confirmed guitar sounds
+      rms > 0.02 &&                      // Lower threshold for guitar
+      rms > recentAvgRms * 2.5 &&        // Smaller jump needed for guitar
+      timeSinceLastDetection > minDetectionInterval
+    ) : (
+      // Much more strict for non-guitar sounds (whistling, voice)
+      rms > 0.08 &&                      // Very high threshold for non-guitar
+      rms > recentAvgRms * 8 &&          // Much bigger jump needed
+      timeSinceLastDetection > minDetectionInterval
     );
     
     // Update RMS history for smoothing
@@ -346,9 +354,6 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     // Calculate average RMS over recent history for baseline
     const avgRms = rmsHistoryRef.current.reduce((a, b) => a + b, 0) / rmsHistoryRef.current.length;
-    
-    // Guitar frequency analysis: Check for guitar-like harmonics
-    const isGuitarLike = analyzeGuitarFrequencies(frequencyBinsRef.current);
     
     // Only detect chords on guitar attacks with minimum interval
     const timeSinceLastAttack = now - lastAttackTimeRef.current;
@@ -361,14 +366,14 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
         rms: rms.toFixed(3),
         rmsIncrease: rmsIncrease.toFixed(3),
         timeSinceSilence: timeSinceSilence.toFixed(0),
-        isGuitarLike,
+        isGuitarLike: isGuitarSound,
         meetsRmsThreshold: rms > 0.01,
         meetsIncreaseThreshold: rmsIncrease > 0.01,
         meetsSilenceThreshold: timeSinceSilence < 2000
       });
     }
     
-    if (isAttack && isGuitarLike && timeSinceLastAttack > minAttackInterval && analyserRef.current) {
+    if (isAttack && isGuitarSound && timeSinceLastAttack > minAttackInterval && analyserRef.current) {
       console.log('🎸 Guitar attack detected! Triggering chord detection');
       lastAttackTimeRef.current = now;
       lastAttackDetectionTimeRef.current = now; // Update detection time
@@ -380,7 +385,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       } catch (error) {
         console.warn('Chord detection error:', error);
       }
-    } else if (!isGuitarLike && rms > 0.01) {
+    } else if (!isGuitarSound && rms > 0.01) {
       // Clear chord detection for non-guitar sounds (like whistling)
       if (Math.random() < 0.1) { // Log only occasionally to avoid spam
         console.log('🚫 Non-guitar sound detected, ignoring');
