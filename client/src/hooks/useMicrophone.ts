@@ -204,11 +204,19 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     // Calculate RMS (Root Mean Square) from time-domain data
     let sum = 0;
+    let max = 0;
     for (let i = 0; i < passiveDataArrayRef.current.length; i++) {
       const sample = (passiveDataArrayRef.current[i] - 128) / 128; // Convert to [-1, 1]
+      const absValue = Math.abs(sample);
       sum += sample * sample;
+      max = Math.max(max, absValue);
     }
     const rms = Math.sqrt(sum / passiveDataArrayRef.current.length);
+    
+    // Debug logging - pokazuje če mikrofon sploh dela
+    if (Math.random() < 0.05) { // 5% chance to log (less spam)
+      console.log('Passive Audio - RMS:', rms.toFixed(4), 'Max:', max.toFixed(4), 'Sample data:', passiveDataArrayRef.current.slice(0, 5));
+    }
     
     setAudioLevel(rms);
 
