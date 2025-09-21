@@ -282,11 +282,6 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
 
   const updateAudioLevel = useCallback(() => {
     if (!analyserRef.current || !dataArrayRef.current) return;
-    
-    // Basic execution debug - log every 100th call
-    if (Math.random() < 0.01) {
-      console.log('🔄 updateAudioLevel executing...');
-    }
 
     const now = performance.now();
     // Higher frequency updates for better attack detection (30fps instead of 15fps)
@@ -319,15 +314,13 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     // ALWAYS update audio level in UI regardless of sensitivity
     setAudioLevel(rms);
     
-    // Basic execution check
-    if (Math.random() < 0.01) { // Log 1% of frames to confirm execution
-      console.log('📊 Audio Update:', rms.toFixed(3));
-    }
-    
     // MINIMUM VOLUME GATE - Check sensitivity BEFORE doing any attack detection
     if (rms < sensitivityThresholdRef.current) {
       // Too quiet for chord detection - skip attack analysis but continue audio level updates
-      // Animation loop continues automatically at the end of this function
+      // Continue animation loop if recording stream is active
+      if (mediaStreamRef.current && analyserRef.current) {
+        animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
+      }
       return; // Exit early, don't do attack detection
     }
     
@@ -423,7 +416,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     if (mediaStreamRef.current && analyserRef.current) {
       animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
     }
-  }, [isRecording]);
+  }, []); // Empty dependency array for stable animation loop
 
   const updatePassiveAudioLevel = useCallback(() => {
     if (!passiveAnalyserRef.current || !passiveDataArrayRef.current) {
