@@ -266,9 +266,9 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
         avgMid > 15))                  // Good mid harmonics
     );
     
-    // Debug logging (uncomment for troubleshooting)
-    if (avgBass > 10 || avgMid > 10) { // Only log when there's meaningful signal
-      console.log('🎵 Frequency analysis:', {
+    // Debug logging for learning mode
+    if (isLearningMode && (avgBass > 5 || avgMid > 5)) { // Only log when there's meaningful signal in learning mode
+      console.log('🎵 Learning mode - Frequency analysis:', {
         bass: avgBass.toFixed(1),
         mid: avgMid.toFixed(1), 
         high: avgHigh.toFixed(1),
@@ -366,6 +366,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       }
       
       console.log(`🎸 Guitar sample collected! Total: ${guitarSamplesRef.current.length}`, sample);
+      console.log(`📊 RMS Level: ${rms.toFixed(3)} (needed >0.05)`);
     }
     
     // Better attack detection: look for sudden jump in RMS level
