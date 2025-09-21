@@ -22,9 +22,6 @@ export interface MicrophoneControls {
   startPassiveListening: () => Promise<void>;
   stopPassiveListening: () => void;
   setSensitivity: (value: number) => void;
-  setLearningMode: (enabled: boolean) => void;
-  getLearnedSamplesCount: () => number;
-  isLearningMode: boolean;
 }
 
 export function useMicrophone(): MicrophoneState & MicrophoneControls {
@@ -61,8 +58,6 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const silenceThresholdRef = useRef<number>(0.005);
   const lastSilenceTimeRef = useRef<number>(0);
   const sensitivityThresholdRef = useRef<number>(0.10); // Default 10%
-  const [isLearningMode, setIsLearningMode] = useState(false);
-  const guitarSamplesRef = useRef<Array<{bass: number, mid: number, high: number, spectralCentroid: number}>>([]);
 
   // Check for microphone permission on mount
   useEffect(() => {
@@ -161,134 +156,43 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
   }, [selectedDeviceId, enumerateDevices]);
 
-  // Analyze frequency spectrum to detect guitar-like sounds vs whistling/voice
-  const analyzeGuitarFrequencies = (frequencyData: Uint8Array): {isGuitar: boolean, bass: number, mid: number, high: number, spectralCentroid: number} => {
-    if (!frequencyData || frequencyData.length === 0) return {isGuitar: false, bass: 0, mid: 0, high: 0, spectralCentroid: 0};
+  // Simple whistle detection using frequency analysis
+  const detectWhistling = (frequencyData: Uint8Array): boolean => {
+    if (!frequencyData || frequencyData.length === 0) return false;
     
-    const sampleRate = 44100; // Assuming 44.1kHz sample rate
+    const sampleRate = audioContextRef.current?.sampleRate || 48000;
     const nyquist = sampleRate / 2;
     const binSize = nyquist / frequencyData.length;
     
-    // Guitar frequency ranges (approximate)
-    const bassRange = { min: 60, max: 250 };    // Low E (82Hz) to about middle C
-    const midRange = { min: 250, max: 1000 };   // Guitar harmonics and mid tones
-    const highRange = { min: 1000, max: 4000 }; // Guitar harmonics and brightness
-    const whistleRange = { min: 1000, max: 3000 }; // Typical whistling range
+    // Whistle frequency range (1000-3000 Hz)
+    const whistleStart = Math.floor(1000 / binSize);
+    const whistleEnd = Math.floor(3000 / binSize);
     
-    // Convert frequency ranges to bin indices
-    const getBinIndex = (freq: number) => Math.floor(freq / binSize);
+    // Bass range for comparison (60-250 Hz)
+    const bassStart = Math.floor(60 / binSize);
+    const bassEnd = Math.floor(250 / binSize);
     
-    const bassStart = getBinIndex(bassRange.min);
-    const bassEnd = getBinIndex(bassRange.max);
-    const midStart = getBinIndex(midRange.min);
-    const midEnd = getBinIndex(midRange.max);
-    const highStart = getBinIndex(highRange.min);
-    const highEnd = getBinIndex(highRange.max);
-    const whistleStart = getBinIndex(whistleRange.min);
-    const whistleEnd = getBinIndex(whistleRange.max);
-    
-    // Calculate average energy in each range
-    let bassEnergy = 0, midEnergy = 0, highEnergy = 0, whistleEnergy = 0;
-    let bassCount = 0, midCount = 0, highCount = 0, whistleCount = 0;
-    
-    for (let i = bassStart; i <= bassEnd && i < frequencyData.length; i++) {
-      bassEnergy += frequencyData[i];
-      bassCount++;
-    }
-    
-    for (let i = midStart; i <= midEnd && i < frequencyData.length; i++) {
-      midEnergy += frequencyData[i];
-      midCount++;
-    }
-    
-    for (let i = highStart; i <= highEnd && i < frequencyData.length; i++) {
-      highEnergy += frequencyData[i];
-      highCount++;
-    }
+    // Calculate average energy in whistle and bass ranges
+    let whistleEnergy = 0, bassEnergy = 0;
+    let whistleCount = 0, bassCount = 0;
     
     for (let i = whistleStart; i <= whistleEnd && i < frequencyData.length; i++) {
       whistleEnergy += frequencyData[i];
       whistleCount++;
     }
     
-    // Calculate averages
-    const avgBass = bassCount > 0 ? bassEnergy / bassCount : 0;
-    const avgMid = midCount > 0 ? midEnergy / midCount : 0;
-    const avgHigh = highCount > 0 ? highEnergy / highCount : 0;
+    for (let i = bassStart; i <= bassEnd && i < frequencyData.length; i++) {
+      bassEnergy += frequencyData[i];
+      bassCount++;
+    }
+    
     const avgWhistle = whistleCount > 0 ? whistleEnergy / whistleCount : 0;
+    const avgBass = bassCount > 0 ? bassEnergy / bassCount : 0;
     
-    // Guitar detection heuristics:
-    // 1. Guitars have significant bass content (fundamental frequencies)
-    // 2. Balanced mid and high content for harmonics
-    // 3. Whistling typically lacks bass and has concentrated high-frequency content
+    // Detect whistling: high-frequency content with little bass
+    const isWhistling = avgWhistle > 30 && avgBass < 20 && avgWhistle > avgBass * 2;
     
-    const hasBass = avgBass > 15; // Lowered threshold for quieter guitars
-    const hasBalancedMids = avgMid > 10; // Lowered threshold for sensitivity
-    const whistleScore = avgWhistle / Math.max(avgBass + avgMid, 1); // Ratio of whistle energy to low/mid
-    
-    // Calculate spectral centroid (frequency center of mass) to distinguish tonal vs noisy sounds
-    let weightedSum = 0;
-    let magnitudeSum = 0;
-    for (let i = 1; i < frequencyData.length; i++) {
-      const frequency = i * binSize;
-      const magnitude = frequencyData[i];
-      weightedSum += frequency * magnitude;
-      magnitudeSum += magnitude;
-    }
-    const spectralCentroid = magnitudeSum > 0 ? weightedSum / magnitudeSum : 0;
-    
-    // Smart whistle detection - catch non-guitar sounds but allow strong guitar bass
-    const isLikelyWhistle = (
-      (avgBass < 80 && (             // Only for weaker bass signals
-        whistleScore > 0.5 ||         // High whistle ratio
-        (avgWhistle > 15) ||          // Significant whistle energy
-        (spectralCentroid > 1500)     // High frequency focus
-      )) ||
-      (avgWhistle > avgBass * 0.8)    // Whistle dominates over bass
-    );
-    
-    const isLikelyVoice = (
-      avgWhistle > 30 && 
-      avgBass < 15 && 
-      avgMid < 25 && 
-      spectralCentroid > 600
-    );
-    
-    // Authoritative guitar detection - strong bass overrides whistle detection
-    const isGuitarLike = (
-      hasBass && 
-      hasBalancedMids && 
-      (avgBass > 60 ||                 // Moderate bass = likely guitar (override whistle)
-       (!isLikelyWhistle &&            // For weaker signals, check whistle detection
-        !isLikelyVoice && 
-        spectralCentroid < 3500 &&     // More lenient spectral centroid
-        avgBass > avgWhistle * 1.1 &&  // Bass dominates whistle
-        avgMid > 15))                  // Good mid harmonics
-    );
-    
-    // Debug logging for learning mode
-    if (isLearningMode && (avgBass > 5 || avgMid > 5)) { // Only log when there's meaningful signal in learning mode
-      console.log('🎵 Learning mode - Frequency analysis:', {
-        bass: avgBass.toFixed(1),
-        mid: avgMid.toFixed(1), 
-        high: avgHigh.toFixed(1),
-        whistle: avgWhistle.toFixed(1),
-        spectralCentroid: spectralCentroid.toFixed(1),
-        hasBass,
-        hasBalancedMids,
-        isWhistle: isLikelyWhistle,
-        isVoice: isLikelyVoice,
-        isGuitar: isGuitarLike
-      });
-    }
-    
-    return {
-      isGuitar: isGuitarLike,
-      bass: avgBass,
-      mid: avgMid,
-      high: avgHigh,
-      spectralCentroid: spectralCentroid
-    };
+    return isWhistling;
   };
 
   const updateAudioLevel = useCallback(() => {
@@ -346,28 +250,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     const timeSinceSilence = now - lastSilenceTimeRef.current;
     
-    // Guitar frequency analysis: Check for guitar-like harmonics FIRST
-    const guitarAnalysis = analyzeGuitarFrequencies(frequencyBinsRef.current);
-    let isGuitarSound = guitarAnalysis.isGuitar;
-    
-    // In learning mode, collect guitar samples when user plays loud enough
-    if (isLearningMode && rms > 0.05 && guitarAnalysis.isGuitar) {
-      const sample = {
-        bass: guitarAnalysis.bass,
-        mid: guitarAnalysis.mid, 
-        high: guitarAnalysis.high,
-        spectralCentroid: guitarAnalysis.spectralCentroid
-      };
-      guitarSamplesRef.current.push(sample);
-      
-      // Keep only last 20 samples to avoid memory issues
-      if (guitarSamplesRef.current.length > 20) {
-        guitarSamplesRef.current.shift();
-      }
-      
-      console.log(`🎸 Guitar sample collected! Total: ${guitarSamplesRef.current.length}`, sample);
-      console.log(`📊 RMS Level: ${rms.toFixed(3)} (needed >0.05)`);
-    }
+    // Simple whistle detection to block non-musical sounds
+    const isWhistling = detectWhistling(frequencyBinsRef.current);
     
     // Better attack detection: look for sudden jump in RMS level
     const recentAvgRms = rmsHistoryRef.current.length > 0 
@@ -378,17 +262,10 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const timeSinceLastDetection = now - lastAttackDetectionTimeRef.current;
     const minDetectionInterval = 300; // Minimum 300ms between detections
 
-    // GUITAR SOUND: More lenient thresholds
-    // NON-GUITAR SOUND: Extremely strict thresholds to block keyboard hits
-    const isAttack = isGuitarSound ? (
-      // Confirmed guitar sounds - allow through easily
-      rms > 0.01 &&                      // Very low threshold for guitar
-      rms > recentAvgRms * 1.5 &&        // Small jump needed for guitar
-      timeSinceLastDetection > minDetectionInterval
-    ) : (
-      // Non-guitar sounds (keyboard hits, voice, environment) - BLOCK with extreme thresholds
-      rms > 0.25 &&                      // VERY high threshold (25%) for non-guitar
-      rms > recentAvgRms * 20 &&         // HUGE jump needed
+    // Simple attack detection: if whistling detected, block. Otherwise use sensitivity.
+    const isAttack = !isWhistling && (
+      rms > sensitivityThresholdRef.current &&  // Use sensitivity threshold
+      rms > recentAvgRms * 1.5 &&               // Require some increase over average
       timeSinceLastDetection > minDetectionInterval
     );
     
@@ -405,37 +282,35 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const timeSinceLastAttack = now - lastAttackTimeRef.current;
     const minAttackInterval = 300; // 300ms minimum between attacks for stability
     
-    // Debug logging for attack detection - ALWAYS log when RMS is high
-    if (rms > 0.01) { // Log all frames with significant audio
+    // Debug logging for attack detection - occasionally log when RMS is high
+    if (rms > 0.01 && Math.random() < 0.1) { // Log 10% of frames with significant audio
       console.log('🔍 Attack Analysis:', {
         isAttack,
         rms: rms.toFixed(3),
         rmsIncrease: rmsIncrease.toFixed(3),
         timeSinceSilence: timeSinceSilence.toFixed(0),
-        isGuitarLike: isGuitarSound,
-        guitarThreshold: isGuitarSound ? '1%' : '25%',
+        isWhistling,
         sensitivity: sensitivityThresholdRef.current.toFixed(3)
       });
     }
     
-    if (isAttack && isGuitarSound && timeSinceLastAttack > minAttackInterval && analyserRef.current) {
-      console.log('🎸 Guitar attack detected! Triggering chord detection');
+    if (isAttack && timeSinceLastAttack > minAttackInterval && analyserRef.current) {
+      console.log('🎸 Attack detected! Triggering chord detection');
       lastAttackTimeRef.current = now;
       lastAttackDetectionTimeRef.current = now; // Update detection time
       
       try {
-        const chordResult = detectChord(analyserRef.current, 0.1); // Lower threshold on confirmed guitar attacks
+        const chordResult = detectChord(analyserRef.current, 0.1);
         console.log('🎵 Detected chord:', chordResult);
         setDetectedChord(chordResult);
       } catch (error) {
         console.warn('Chord detection error:', error);
       }
-    } else if (!isGuitarSound && rms > 0.01) {
-      // BLOCK ALL non-guitar sounds - no chord detection whatsoever
+    } else if (isWhistling) {
+      // BLOCK whistling sounds - no chord detection
       if (Math.random() < 0.05) { // Log occasionally to confirm blocking
-        console.log('🚫 Non-guitar sound BLOCKED (keyboard hit/voice)');
+        console.log('🚫 Whistling sound BLOCKED');
       }
-      // Do not trigger chord detection for non-guitar sounds, but continue normal flow
     } else if (avgRms < 0.01) {
       // Clear detection when sound level drops significantly
       setDetectedChord(null);
@@ -723,20 +598,6 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     };
   }, [stopRecording, stopPassiveListening]);
 
-  const setLearningMode = useCallback((enabled: boolean) => {
-    setIsLearningMode(enabled);
-    if (!enabled) {
-      // Clear samples when stopping learning
-      guitarSamplesRef.current = [];
-      console.log('🎸 Guitar learning stopped, samples cleared');
-    } else {
-      console.log('🎸 Guitar learning started');
-    }
-  }, []);
-
-  const getLearnedSamplesCount = useCallback(() => {
-    return guitarSamplesRef.current.length;
-  }, []);
 
   return {
     isRecording,
@@ -755,9 +616,6 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     selectDevice,
     startPassiveListening,
     stopPassiveListening,
-    setSensitivity,
-    setLearningMode,
-    getLearnedSamplesCount,
-    isLearningMode
+    setSensitivity
   };
 }
