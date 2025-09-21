@@ -124,17 +124,14 @@ export default function MicrophoneControls({
     }
   }, [useMicrophoneMode, isListening, stopPassiveListening]);
 
-  // Restart passive listening when device changes (during pause)
+  // Stop passive listening when device changes (auto-start effect will restart it)
   useEffect(() => {
-    if (isListening && !isRecording && hasPermission && selectedDeviceId) {
-      console.log('Device changed during pause - restarting passive listening');
-      stopPassiveListening();
-      // Small delay to ensure cleanup before restart
-      setTimeout(() => {
-        startPassiveListening();
-      }, 100);
-    }
-  }, [selectedDeviceId, isListening, isRecording, hasPermission, stopPassiveListening, startPassiveListening]);
+    if (!selectedDeviceId) return;
+    if (isRecording) return;
+    if (!isListening) return;
+    console.log('Device changed during pause - stopping passive listening');
+    stopPassiveListening(); // Auto-start effect will restart it
+  }, [selectedDeviceId]);
 
   return (
     <Card className="w-full" data-testid="card-microphone-controls">

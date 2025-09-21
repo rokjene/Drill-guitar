@@ -84,8 +84,11 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   }, [selectedDeviceId]);
 
   const selectDevice = useCallback((deviceId: string) => {
-    setSelectedDeviceId(deviceId);
-    console.log('Selected microphone device:', deviceId);
+    setSelectedDeviceId(prev => {
+      if (prev === deviceId) return prev; // Ignore redundant selections
+      console.log('Selected microphone device:', deviceId);
+      return deviceId;
+    });
   }, []);
 
   const requestPermission = useCallback(async (): Promise<boolean> => {
