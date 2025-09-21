@@ -346,9 +346,9 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       rms > recentAvgRms * 2.5 &&        // Smaller jump needed for guitar
       timeSinceLastDetection > minDetectionInterval
     ) : (
-      // Much more strict for non-guitar sounds (whistling, voice)
-      rms > 0.08 &&                      // Very high threshold for non-guitar
-      rms > recentAvgRms * 8 &&          // Much bigger jump needed
+      // EXTREMELY strict for non-guitar sounds (keyboard hits, environment)
+      rms > 0.15 &&                      // Much higher threshold for non-guitar
+      rms > recentAvgRms * 15 &&         // Enormous jump needed
       timeSinceLastDetection > minDetectionInterval
     );
     
