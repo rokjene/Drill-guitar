@@ -178,13 +178,65 @@ function analyzeChord(detectedNotes: DetectedNote[]): ChordDetectionResult {
     'A#m': ['A#', 'C#', 'F'],
     'Bm': ['B', 'D', 'F#']
   };
+
+  // Major 7th chord patterns (root, major third, perfect fifth, major seventh)
+  const major7Chords = {
+    'Cmaj7': ['C', 'E', 'G', 'B'],
+    'C#maj7': ['C#', 'F', 'G#', 'C'],
+    'Dmaj7': ['D', 'F#', 'A', 'C#'],
+    'D#maj7': ['D#', 'G', 'A#', 'D'],
+    'Emaj7': ['E', 'G#', 'B', 'D#'],
+    'Fmaj7': ['F', 'A', 'C', 'E'],
+    'F#maj7': ['F#', 'A#', 'C#', 'F'],
+    'Gmaj7': ['G', 'B', 'D', 'F#'],
+    'G#maj7': ['G#', 'C', 'D#', 'G'],
+    'Amaj7': ['A', 'C#', 'E', 'G#'],
+    'A#maj7': ['A#', 'D', 'F', 'A'],
+    'Bmaj7': ['B', 'D#', 'F#', 'A#']
+  };
+
+  // Minor 7th chord patterns (root, minor third, perfect fifth, minor seventh)
+  const minor7Chords = {
+    'Cm7': ['C', 'D#', 'G', 'A#'],
+    'C#m7': ['C#', 'E', 'G#', 'B'],
+    'Dm7': ['D', 'F', 'A', 'C'],
+    'D#m7': ['D#', 'F#', 'A#', 'C#'],
+    'Em7': ['E', 'G', 'B', 'D'],
+    'Fm7': ['F', 'G#', 'C', 'D#'],
+    'F#m7': ['F#', 'A', 'C#', 'E'],
+    'Gm7': ['G', 'A#', 'D', 'F'],
+    'G#m7': ['G#', 'B', 'D#', 'F#'],
+    'Am7': ['A', 'C', 'E', 'G'],
+    'A#m7': ['A#', 'C#', 'F', 'G#'],
+    'Bm7': ['B', 'D', 'F#', 'A']
+  };
+
+  // Dominant 7th chord patterns (root, major third, perfect fifth, minor seventh)
+  const dominant7Chords = {
+    'C7': ['C', 'E', 'G', 'A#'],
+    'C#7': ['C#', 'F', 'G#', 'B'],
+    'D7': ['D', 'F#', 'A', 'C'],
+    'D#7': ['D#', 'G', 'A#', 'C#'],
+    'E7': ['E', 'G#', 'B', 'D'],
+    'F7': ['F', 'A', 'C', 'D#'],
+    'F#7': ['F#', 'A#', 'C#', 'E'],
+    'G7': ['G', 'B', 'D', 'F'],
+    'G#7': ['G#', 'C', 'D#', 'F#'],
+    'A7': ['A', 'C#', 'E', 'G'],
+    'A#7': ['A#', 'D', 'F', 'G#'],
+    'B7': ['B', 'D#', 'F#', 'A']
+  };
   
   // Check for chord matches
-  const allChords = { ...majorChords, ...minorChords };
+  const allChords = { ...majorChords, ...minorChords, ...major7Chords, ...minor7Chords, ...dominant7Chords };
   
   for (const [chordName, chordNotes] of Object.entries(allChords)) {
     const matchedNotes = chordNotes.filter(note => noteNames.includes(note));
-    if (matchedNotes.length >= 2) { // At least 2 notes match
+    // For 7th chords, require at least 3 notes to match (more complex chords need more notes)
+    const isSeventhChord = chordName.includes('7') || chordName.includes('maj7');
+    const requiredMatches = isSeventhChord ? 3 : 2;
+    
+    if (matchedNotes.length >= requiredMatches) {
       possibleChords.push(chordName);
     }
   }
@@ -318,16 +370,17 @@ export function compareChords(
   }
   
   // Check if this is a complex chord type that our detector doesn't support
-  const isBasicChord = targetChord.chordType.includes('dur') && !targetChord.chordType.includes('7') ||
-                       targetChord.chordType.includes('mol') && !targetChord.chordType.includes('7');
-  const isComplexChord = !isBasicChord;
+  const isSupportedChord = targetChord.chordType.includes('dur') || 
+                          targetChord.chordType.includes('mol') ||
+                          targetChord.chordType.includes('7');
+  const isComplexChord = !isSupportedChord;
   const hasMatchingRoot = detectedChord.rootNote === targetChord.tone;
   
   if (isComplexChord && hasMatchingRoot) {
     return {
       isMatch: false,
       similarity: detectedChord.confidence * 0.3,
-      feedback: `Zaznan ${detectedChord.possibleChords[0] || 'osnovni akord'}. Ciljni akord ${displayChordName} je napredna vrsta - detektor podpira le osnovne akorde.`
+      feedback: `Zaznan ${detectedChord.possibleChords[0] || 'osnovni akord'}. Ciljni akord ${displayChordName} je napredna vrsta - detektor podpira osnovne in seventh akorde.`
     };
   }
   
@@ -335,7 +388,7 @@ export function compareChords(
     return {
       isMatch: false,
       similarity: 0,
-      feedback: `Ciljni akord ${displayChordName} je napredna vrsta. Detektor trenutno podpira le osnovne velike in male akorde.`
+      feedback: `Ciljni akord ${displayChordName} je napredna vrsta. Detektor trenutno podpira osnovne (major/minor) in seventh akorde.`
     };
   }
   
