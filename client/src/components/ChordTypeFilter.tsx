@@ -77,10 +77,7 @@ export default function ChordTypeFilter({ selectedChordTypes, onToggleChordType 
                   data-testid={`switch-chord-${chordType.replace(/[^a-zA-Z0-9]/g, '-')}`}
                 />
                 <Label htmlFor={chordType} className="flex-1 cursor-pointer">
-                  <div className="font-medium">{chordType}</div>
-                  <div className="text-sm text-muted-foreground">
-                    {getChordDescription(chordType)}
-                  </div>
+                  <div className="font-medium">{getChordDescription(chordType)}</div>
                 </Label>
               </div>
             );
