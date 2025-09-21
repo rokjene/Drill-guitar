@@ -188,10 +188,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   }, [isRecording]);
 
   const updatePassiveAudioLevel = useCallback(() => {
-    console.log('updatePassiveAudioLevel called - analyser:', !!passiveAnalyserRef.current, 'dataArray:', !!passiveDataArrayRef.current);
-    
     if (!passiveAnalyserRef.current || !passiveDataArrayRef.current) {
-      console.log('Missing passive analyser or data array - stopping');
       return;
     }
 
@@ -220,18 +217,16 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
     const rms = Math.sqrt(sum / passiveDataArrayRef.current.length);
     
-    // Debug logging - pokazuje če mikrofon sploh dela
-    if (Math.random() < 0.05) { // 5% chance to log (less spam)
-      console.log('Passive Audio - RMS:', rms.toFixed(4), 'Max:', max.toFixed(4), 'Sample data:', passiveDataArrayRef.current.slice(0, 5));
-    }
+    // Optional debug logging (uncomment for troubleshooting)
+    // if (Math.random() < 0.05) {
+    //   console.log('Passive Audio - RMS:', rms.toFixed(4), 'Max:', max.toFixed(4), 'Sample data:', passiveDataArrayRef.current.slice(0, 5));
+    // }
     
     setAudioLevel(rms);
 
     // Continue animation loop if stream is still active (regardless of isListening state)
     if (passiveStreamRef.current && passiveAnalyserRef.current) {
       passiveAnimationFrameRef.current = requestAnimationFrame(updatePassiveAudioLevel);
-    } else {
-      console.log('Stopping passive audio loop - no stream or analyser');
     }
   }, [isListening]);
 
@@ -297,9 +292,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
         fftSize: analyser.fftSize
       });
 
-      // CRITICAL: Set listening to true BEFORE starting the update loop
       setIsListening(true);
-      console.log('Setting isListening to true and starting update loop');
       updatePassiveAudioLevel();
       
     } catch (error: any) {
