@@ -286,7 +286,7 @@ export default function Home() {
                       data-testid="checkbox-microphone-mode"
                     />
                     <Label htmlFor="microphone-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      Microphone mode (advance when chord played correctly)
+                      Microphone mode (advance when any chord detected)
                     </Label>
                   </div>
                 </div>
@@ -302,8 +302,8 @@ export default function Home() {
                   // Audio level monitoring
                   console.log('Audio level:', audioLevel);
                 }}
-                onChordMatched={() => {
-                  // Advance to next chord when correctly played
+                onChordDetected={() => {
+                  // Advance to next chord when any chord is detected
                   advanceToNextChord();
                 }}
               />

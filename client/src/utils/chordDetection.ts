@@ -76,7 +76,7 @@ function frequencyToNote(frequency: number): { note: string; octave: number } {
 function findFrequencyPeaks(
   frequencyData: Uint8Array, 
   sampleRate: number, 
-  minAmplitude: number = 50
+  minAmplitude: number = 20  // Lowered from 50 to 20 for better sensitivity
 ): DetectedNote[] {
   const detectedNotes: DetectedNote[] = [];
   const binCount = frequencyData.length;
@@ -211,7 +211,7 @@ function analyzeChord(detectedNotes: DetectedNote[]): ChordDetectionResult {
  */
 export function detectChord(
   analyser: AnalyserNode,
-  minConfidence: number = 0.1
+  minConfidence: number = 0.05  // Lowered from 0.1 to 0.05 for better sensitivity
 ): ChordDetectionResult {
   // Get frequency domain data
   const frequencyData = new Uint8Array(analyser.frequencyBinCount);
@@ -221,7 +221,7 @@ export function detectChord(
   const detectedNotes = findFrequencyPeaks(
     frequencyData, 
     analyser.context.sampleRate, 
-    50 // Minimum amplitude threshold
+    20 // Lowered threshold for better sensitivity
   );
   
   // Filter by minimum confidence

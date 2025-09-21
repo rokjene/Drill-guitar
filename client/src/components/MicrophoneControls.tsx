@@ -13,10 +13,11 @@ interface MicrophoneControlsProps {
   onAudioData?: (audioLevel: number) => void;
   disabled?: boolean;
   targetChord?: Chord | null;
-  onChordMatched?: () => void;
+  onChordMatched?: () => void; // When target chord is correctly played
+  onChordDetected?: () => void; // When any chord is detected
 }
 
-export default function MicrophoneControls({ onAudioData, disabled = false, targetChord, onChordMatched }: MicrophoneControlsProps) {
+export default function MicrophoneControls({ onAudioData, disabled = false, targetChord, onChordMatched, onChordDetected }: MicrophoneControlsProps) {
   const {
     isRecording,
     hasPermission,
@@ -37,6 +38,8 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
 
   // Track previous match state to detect new matches
   const prevMatchRef = useRef(false);
+  // Track previous chord detection to detect any new chords
+  const prevDetectedRef = useRef(false);
 
   // Pass audio data to parent component via useEffect to avoid side effects during render
   useEffect(() => {
@@ -45,13 +48,26 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
     }
   }, [audioLevel, isRecording, onAudioData]);
 
-  // Detect when a chord is successfully matched and call callback
+  // Detect when a chord is successfully matched and call callback (only when not disabled)
   useEffect(() => {
+    if (disabled) return; // Don't trigger callbacks when paused
+    
     if (comparison && comparison.isMatch && !prevMatchRef.current && onChordMatched) {
       onChordMatched();
     }
     prevMatchRef.current = comparison?.isMatch || false;
-  }, [comparison, onChordMatched]);
+  }, [comparison, onChordMatched, disabled]);
+
+  // Detect when any chord is detected and call callback (only when not disabled)
+  useEffect(() => {
+    if (disabled) return; // Don't advance when paused
+    
+    const hasDetectedChord = detectedChord && detectedChord.possibleChords.length > 0;
+    if (hasDetectedChord && !prevDetectedRef.current && onChordDetected) {
+      onChordDetected();
+    }
+    prevDetectedRef.current = hasDetectedChord || false;
+  }, [detectedChord, onChordDetected, disabled]);
 
   const handleToggleRecording = async () => {
     if (isRecording) {
@@ -201,6 +217,18 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
                 ).join(', ')}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Success Reward - Green Light */}
+        {comparison?.isMatch && (
+          <div className="flex justify-center py-2">
+            <div className="relative">
+              <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center animate-pulse shadow-lg shadow-green-500/50">
+                <CheckCircle className="w-8 h-8 text-white" />
+              </div>
+              <div className="absolute inset-0 w-16 h-16 bg-green-400 rounded-full animate-ping opacity-30"></div>
+            </div>
           </div>
         )}
 

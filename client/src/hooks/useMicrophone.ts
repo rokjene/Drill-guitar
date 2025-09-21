@@ -103,10 +103,10 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     
     setAudioLevel(rms);
 
-    // Perform chord detection if audio level is above threshold
-    if (rms > 0.05 && analyserRef.current) { // Only detect if signal is strong enough
+    // Perform chord detection if audio level is above threshold (lowered for better detection)
+    if (rms > 0.01 && analyserRef.current) { // Lower threshold for better sensitivity
       try {
-        const chordResult = detectChord(analyserRef.current, 0.1);
+        const chordResult = detectChord(analyserRef.current, 0.05);
         setDetectedChord(chordResult);
       } catch (error) {
         console.warn('Chord detection error:', error);
