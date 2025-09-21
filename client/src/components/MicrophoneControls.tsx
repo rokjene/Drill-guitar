@@ -17,11 +17,21 @@ interface MicrophoneControlsProps {
   onChordMatched?: () => void; // When target chord is correctly played
   onChordDetected?: () => void; // When any chord is detected
   autoStart?: boolean; // Auto-start recording when practice begins
+  useMicrophoneMode?: boolean; // Whether microphone mode is active
 }
 
-export default function MicrophoneControls({ onAudioData, disabled = false, targetChord, onChordMatched, onChordDetected, autoStart = false }: MicrophoneControlsProps) {
+export default function MicrophoneControls({ 
+  onAudioData, 
+  disabled = false, 
+  targetChord, 
+  onChordMatched, 
+  onChordDetected, 
+  autoStart = false, 
+  useMicrophoneMode = false 
+}: MicrophoneControlsProps) {
   const {
     isRecording,
+    isListening,
     hasPermission,
     permissionDenied,
     audioLevel,
@@ -33,7 +43,9 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
     stopRecording,
     requestPermission,
     enumerateDevices,
-    selectDevice
+    selectDevice,
+    startPassiveListening,
+    stopPassiveListening
   } = useMicrophone();
 
   // Calculate chord comparison
@@ -90,24 +102,24 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
     }
   }, [autoStart, disabled, isRecording, hasPermission, startRecording]);
 
-  const handleToggleRecording = async () => {
-    if (isRecording) {
-      stopRecording();
-    } else {
-      await startRecording();
+  // Auto-request permission and start passive listening when microphone mode is selected
+  useEffect(() => {
+    if (useMicrophoneMode && !hasPermission && !permissionDenied) {
+      console.log('Auto-requesting microphone permission for microphone mode...');
+      requestPermission();
+    } else if (useMicrophoneMode && hasPermission && !isListening && !isRecording) {
+      console.log('Starting passive listening for audio levels...');
+      startPassiveListening();
     }
-  };
+  }, [useMicrophoneMode, hasPermission, permissionDenied, isListening, isRecording, requestPermission, startPassiveListening]);
 
-  const getRecordingButtonText = () => {
-    if (isRecording) return "Ustavi snemanje";
-    if (!hasPermission && !permissionDenied) return "Dovoli mikrofon";
-    return "Začni snemanje";
-  };
-
-  const getRecordingButtonIcon = () => {
-    if (isRecording) return <MicOff className="w-4 h-4" />;
-    return <Mic className="w-4 h-4" />;
-  };
+  // Stop passive listening when microphone mode is disabled
+  useEffect(() => {
+    if (!useMicrophoneMode && isListening) {
+      console.log('Stopping passive listening - microphone mode disabled');
+      stopPassiveListening();
+    }
+  }, [useMicrophoneMode, isListening, stopPassiveListening]);
 
   return (
     <Card className="w-full" data-testid="card-microphone-controls">
@@ -136,7 +148,23 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
           </Alert>
         )}
 
-        {/* Device Selection */}
+        {/* Permission Request */}
+        {!hasPermission && !permissionDenied && (
+          <div className="flex justify-center">
+            <Button
+              onClick={requestPermission}
+              variant="default"
+              size="lg"
+              className="min-w-[200px]"
+              data-testid="button-request-permission"
+            >
+              <Mic className="w-4 h-4" />
+              Dovoli mikrofon
+            </Button>
+          </div>
+        )}
+
+        {/* Device Selection - Show when has permission */}
         {hasPermission && availableDevices.length > 1 && (
           <div className="space-y-2">
             <label className="text-sm font-medium" data-testid="label-device-selection">
@@ -145,7 +173,7 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
             <Select
               value={selectedDeviceId || undefined}
               onValueChange={selectDevice}
-              disabled={isRecording}
+              disabled={isRecording && !disabled} // Allow changes when paused
             >
               <SelectTrigger data-testid="select-microphone-device">
                 <SelectValue placeholder="Izberi mikrofon" />
@@ -165,23 +193,8 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
           </div>
         )}
 
-        {/* Recording Button */}
-        <div className="flex justify-center">
-          <Button
-            onClick={!hasPermission && !isRecording ? requestPermission : handleToggleRecording}
-            disabled={(disabled && !isRecording) || (permissionDenied && !isRecording)}
-            variant={isRecording ? "destructive" : "default"}
-            size="lg"
-            className="min-w-[200px]"
-            data-testid={`button-${isRecording ? 'stop' : 'start'}-recording`}
-          >
-            {getRecordingButtonIcon()}
-            {getRecordingButtonText()}
-          </Button>
-        </div>
-
-        {/* Audio Level Indicator - Show even when not in practice mode */}
-        {(isRecording || (hasPermission && !disabled)) && (
+        {/* Audio Level Indicator - Show when has permission */}
+        {hasPermission && (
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground" data-testid="text-audio-level-label">
@@ -201,7 +214,7 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
             />
             {!isRecording && (
               <div className="text-xs text-muted-foreground text-center">
-                Pritisni "Začni snemanje" za začetek testiranja mikrofona
+                Pritisni "Start Practice" za začetek vadbe z mikrofonom
               </div>
             )}
           </div>
@@ -234,9 +247,9 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
         </div>
 
         {/* Instructions */}
-        {!isRecording && hasPermission && disabled && (
+        {hasPermission && disabled && (
           <div className="text-sm text-muted-foreground text-center">
-            Pritisni "Začni snemanje" in igraj kitaro. Aplikacija bo prepoznala akorde.
+            Pritisni "Start Practice" in igraj kitaro. Aplikacija bo prepoznala akorde.
           </div>
         )}
         

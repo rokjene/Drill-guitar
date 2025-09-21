@@ -3,6 +3,7 @@ import { detectChord, type ChordDetectionResult } from "@/utils/chordDetection";
 
 export interface MicrophoneState {
   isRecording: boolean;
+  isListening: boolean; // For passive audio level monitoring
   hasPermission: boolean;
   permissionDenied: boolean;
   audioLevel: number;
@@ -18,10 +19,13 @@ export interface MicrophoneControls {
   requestPermission: () => Promise<boolean>;
   enumerateDevices: () => Promise<void>;
   selectDevice: (deviceId: string) => void;
+  startPassiveListening: () => Promise<void>;
+  stopPassiveListening: () => void;
 }
 
 export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const [isRecording, setIsRecording] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const [hasPermission, setHasPermission] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [audioLevel, setAudioLevel] = useState(0);
@@ -31,10 +35,15 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
 
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const passiveStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const passiveContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const passiveAnalyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const passiveAnimationFrameRef = useRef<number | null>(null);
   const dataArrayRef = useRef<Uint8Array | null>(null);
+  const passiveDataArrayRef = useRef<Uint8Array | null>(null);
   const lastUpdateTimeRef = useRef<number>(0);
 
   // Check for microphone permission on mount
@@ -174,6 +183,141 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
   }, [isRecording]);
 
+  const updatePassiveAudioLevel = useCallback(() => {
+    if (!passiveAnalyserRef.current || !passiveDataArrayRef.current) return;
+
+    const now = performance.now();
+    // Throttle updates to ~15fps for better performance
+    if (now - lastUpdateTimeRef.current < 67) {
+      if (isListening) {
+        passiveAnimationFrameRef.current = requestAnimationFrame(updatePassiveAudioLevel);
+      }
+      return;
+    }
+    lastUpdateTimeRef.current = now;
+
+    // Use time-domain data for audio level computation (no chord detection)
+    passiveAnalyserRef.current.getByteTimeDomainData(passiveDataArrayRef.current);
+    
+    // Calculate RMS (Root Mean Square) from time-domain data
+    let sum = 0;
+    for (let i = 0; i < passiveDataArrayRef.current.length; i++) {
+      const sample = (passiveDataArrayRef.current[i] - 128) / 128; // Convert to [-1, 1]
+      sum += sample * sample;
+    }
+    const rms = Math.sqrt(sum / passiveDataArrayRef.current.length);
+    
+    setAudioLevel(rms);
+
+    if (isListening) {
+      passiveAnimationFrameRef.current = requestAnimationFrame(updatePassiveAudioLevel);
+    }
+  }, [isListening]);
+
+  const startPassiveListening = useCallback(async () => {
+    try {
+      setError(null);
+      
+      if (!hasPermission) {
+        const granted = await requestPermission();
+        if (!granted) return;
+      }
+
+      if (isListening) return; // Already listening
+
+      console.log('Starting passive listening for audio levels...');
+      
+      const audioConstraints: MediaStreamConstraints = {
+        audio: selectedDeviceId ? {
+          deviceId: { exact: selectedDeviceId },
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          sampleRate: 44100
+        } : {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          sampleRate: 44100
+        }
+      };
+      
+      const stream = await navigator.mediaDevices.getUserMedia(audioConstraints);
+      
+      const audioTrack = stream.getAudioTracks()[0];
+      console.log('Passive microphone stream acquired:', {
+        label: audioTrack.label,
+        deviceId: audioTrack.getSettings().deviceId,
+        sampleRate: audioTrack.getSettings().sampleRate
+      });
+
+      passiveStreamRef.current = stream;
+
+      // Create audio context with Safari compatibility
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)({
+        sampleRate: 44100
+      });
+      passiveContextRef.current = audioContext;
+
+      const source = audioContext.createMediaStreamSource(stream);
+      const analyser = audioContext.createAnalyser();
+      
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.8;
+      
+      source.connect(analyser);
+      
+      passiveAnalyserRef.current = analyser;
+      passiveDataArrayRef.current = new Uint8Array(analyser.fftSize);
+
+      console.log('Passive audio context setup complete:', {
+        sampleRate: audioContext.sampleRate,
+        state: audioContext.state,
+        fftSize: analyser.fftSize
+      });
+
+      setIsListening(true);
+      updatePassiveAudioLevel();
+      
+    } catch (error: any) {
+      console.error('Error starting passive listening:', error);
+      
+      if (error.name === 'NotFoundError') {
+        setError('Selected microphone not found. Please select a different microphone.');
+      } else if (error.name === 'NotAllowedError') {
+        setError('Microphone access denied. Please allow microphone access.');
+      } else if (error.name === 'NotReadableError') {
+        setError('Microphone is busy. Close other applications using the microphone.');
+      } else {
+        setError(`Failed to start passive listening: ${error.message || 'Unknown error'}`);
+      }
+      setIsListening(false);
+    }
+  }, [hasPermission, requestPermission, updatePassiveAudioLevel, selectedDeviceId, isListening]);
+
+  const stopPassiveListening = useCallback(() => {
+    if (passiveStreamRef.current) {
+      passiveStreamRef.current.getTracks().forEach(track => track.stop());
+      passiveStreamRef.current = null;
+    }
+
+    if (passiveContextRef.current) {
+      passiveContextRef.current.close();
+      passiveContextRef.current = null;
+    }
+
+    if (passiveAnimationFrameRef.current) {
+      cancelAnimationFrame(passiveAnimationFrameRef.current);
+      passiveAnimationFrameRef.current = null;
+    }
+
+    passiveAnalyserRef.current = null;
+    passiveDataArrayRef.current = null;
+    setIsListening(false);
+    setAudioLevel(0);
+    console.log('Passive listening stopped');
+  }, []);
+
   const startRecording = useCallback(async () => {
     try {
       setError(null);
@@ -280,19 +424,21 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     analyserRef.current = null;
     dataArrayRef.current = null;
     setIsRecording(false);
-    setAudioLevel(0);
     setDetectedChord(null);
+    console.log('Recording stopped');
   }, []);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       stopRecording();
+      stopPassiveListening();
     };
-  }, [stopRecording]);
+  }, [stopRecording, stopPassiveListening]);
 
   return {
     isRecording,
+    isListening,
     hasPermission,
     permissionDenied,
     audioLevel,
@@ -304,6 +450,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     stopRecording,
     requestPermission,
     enumerateDevices,
-    selectDevice
+    selectDevice,
+    startPassiveListening,
+    stopPassiveListening
   };
 }

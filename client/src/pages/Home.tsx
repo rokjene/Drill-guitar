@@ -296,9 +296,10 @@ export default function Home() {
             {/* Microphone Controls - samo v mikrofon načinu */}
             {useMicrophoneMode && (
               <MicrophoneControls 
-                disabled={!isPlaying || !useMicrophoneMode}
+                disabled={!isPlaying}
                 targetChord={currentChord}
                 autoStart={isPlaying && useMicrophoneMode} // Auto-start only in microphone mode
+                useMicrophoneMode={useMicrophoneMode}
                 onAudioData={(audioLevel) => {
                   // Audio level monitoring only for debugging
                   if (audioLevel > 0.001) {
