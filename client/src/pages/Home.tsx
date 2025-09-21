@@ -26,7 +26,6 @@ export default function Home() {
   const [showChordDiagram, setShowChordDiagram] = useState(false);
   const [excludeHighFrets, setExcludeHighFrets] = useState(true);
   const [useMicrophoneMode, setUseMicrophoneMode] = useState(false);
-  const [enableChordDetection, setEnableChordDetection] = useState(false);
   const [showNextButton, setShowNextButton] = useState(false);
   const lastChordAdvanceTimeRef = useRef(0);
   const nextButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -377,19 +376,6 @@ export default function Home() {
                       Microphone mode (advance when any chord detected)
                     </Label>
                   </div>
-                  {useMicrophoneMode && (
-                    <div className="flex items-center space-x-2 ml-4">
-                      <Checkbox
-                        id="chord-detection"
-                        checked={enableChordDetection}
-                        onCheckedChange={(checked) => setEnableChordDetection(checked === true)}
-                        data-testid="checkbox-chord-detection"
-                      />
-                      <Label htmlFor="chord-detection" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                        Check chord accuracy
-                      </Label>
-                    </div>
-                  )}
                 </div>
               </CardContent>
             </Card>
@@ -469,7 +455,7 @@ export default function Home() {
                 targetChord={currentChord}
                 autoStart={isPlaying && useMicrophoneMode} // Auto-start only in microphone mode
                 useMicrophoneMode={useMicrophoneMode}
-                enableChordDetection={enableChordDetection}
+                enableChordDetection={false}
                 onAudioData={(audioLevel) => {
                   // Audio level monitoring only for debugging
                   if (audioLevel > 0.001) {
@@ -477,16 +463,13 @@ export default function Home() {
                   }
                 }}
                 onChordDetected={() => {
-                  // Advance when any chord is detected - only when chord accuracy is OFF
-                  if (useMicrophoneMode && !enableChordDetection) {
+                  // Advance when any chord is detected in microphone mode
+                  if (useMicrophoneMode) {
                     advanceToNextChord();
                   }
                 }}
                 onChordMatched={() => {
-                  // Advance when target chord is matched - only when chord accuracy is ON
-                  if (useMicrophoneMode && enableChordDetection) {
-                    advanceToNextChord();
-                  }
+                  // Not used since chord detection is disabled
                 }}
               />
             )}
