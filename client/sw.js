@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guitar-practice-v1';
+const CACHE_NAME = 'guitar-practice-v2';
 const RUNTIME_CACHE = 'runtime-v1';
 
 // Files to precache on install
