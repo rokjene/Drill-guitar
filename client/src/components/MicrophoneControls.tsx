@@ -105,16 +105,17 @@ export default function MicrophoneControls({
     }
   }, [autoStart, disabled, isRecording, hasPermission, startRecording, stopRecording]);
 
-  // Auto-request permission and start passive listening when microphone mode is selected
+  // Auto-request permission and start passive listening when microphone mode is selected (BUT NOT during recording)
   useEffect(() => {
     if (useMicrophoneMode && !hasPermission && !permissionDenied) {
       console.log('Auto-requesting microphone permission for microphone mode...');
       requestPermission();
-    } else if (useMicrophoneMode && hasPermission && !isListening && !isRecording) {
+    } else if (useMicrophoneMode && hasPermission && !isListening && !isRecording && !autoStart && !disabled) {
+      // Only start passive listening when NOT in practice mode (autoStart=false AND disabled=false means we're ready but not practicing)
       console.log('Starting passive listening for audio levels...');
       startPassiveListening();
     }
-  }, [useMicrophoneMode, hasPermission, permissionDenied, isListening, isRecording, requestPermission, startPassiveListening]);
+  }, [useMicrophoneMode, hasPermission, permissionDenied, isListening, isRecording, autoStart, disabled, requestPermission, startPassiveListening]);
 
   // Stop passive listening when microphone mode is disabled
   useEffect(() => {

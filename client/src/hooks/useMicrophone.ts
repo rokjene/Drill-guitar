@@ -145,7 +145,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const now = performance.now();
     // Throttle updates to ~15fps for better performance
     if (now - lastUpdateTimeRef.current < 67) { // ~15fps = 1000ms/15 ≈ 67ms
-      if (isRecording) {
+      // Continue animation loop regardless of isRecording state (check stream instead)
+      if (mediaStreamRef.current && analyserRef.current) {
         animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
       }
       return;
@@ -184,7 +185,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       setDetectedChord(null);
     }
 
-    if (isRecording) {
+    // Continue animation loop if recording stream is active (regardless of isRecording state)
+    if (mediaStreamRef.current && analyserRef.current) {
       animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
     }
   }, [isRecording]);
@@ -344,6 +346,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       if (isListening) {
         console.log('Stopping passive listening before starting recording');
         stopPassiveListening();
+        // Wait a bit for cleanup
+        await new Promise(resolve => setTimeout(resolve, 100));
       }
       
       if (!hasPermission) {
@@ -410,6 +414,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       analyserRef.current = analyser;
 
       setIsRecording(true);
+      console.log('✅ Recording started successfully!');
       updateAudioLevel();
       
     } catch (error: any) {
