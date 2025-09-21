@@ -323,9 +323,9 @@ export default function Home() {
 
       {/* Main Content - Move chord display higher on screen */}
       <main className="container mx-auto px-4 py-4">
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Left Column - Controls and Settings */}
-          <div className="space-y-6">
+        {/* Top Row - Practice Controls and Microphone Controls side by side */}
+        <div className="grid lg:grid-cols-2 gap-8 mb-8">
+          <div>
             <PracticeControls
               isPlaying={isPlaying}
               intervalSeconds={intervalSeconds}
@@ -335,7 +335,43 @@ export default function Home() {
               onIntervalChange={setIntervalSeconds}
               showIntervalControls={!useMicrophoneMode}
             />
+          </div>
+          
+          {/* Microphone Controls - samo v mikrofon načinu */}
+          <div>
+            {useMicrophoneMode && (
+              <MicrophoneControls 
+                disabled={!isPlaying}
+                targetChord={currentChord}
+                autoStart={isPlaying && useMicrophoneMode} // Auto-start only in microphone mode
+                useMicrophoneMode={useMicrophoneMode}
+                enableChordDetection={enableChordDetection}
+                onAudioData={(audioLevel) => {
+                  // Audio level monitoring only for debugging
+                  if (audioLevel > 0.001) {
+                    console.log('Audio level:', audioLevel);
+                  }
+                }}
+                onChordDetected={() => {
+                  // Advance when any chord is detected - only when chord accuracy is OFF
+                  if (useMicrophoneMode && !enableChordDetection) {
+                    advanceToNextChord();
+                  }
+                }}
+                onChordMatched={() => {
+                  // Advance when target chord is matched - only when chord accuracy is ON
+                  if (useMicrophoneMode && enableChordDetection) {
+                    advanceToNextChord();
+                  }
+                }}
+              />
+            )}
+          </div>
+        </div>
 
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Left Column - Settings */}
+          <div className="space-y-6">
             {/* Practice Mode Selection */}
             <Card>
               <CardHeader>
@@ -381,35 +417,6 @@ export default function Home() {
                 </div>
               </CardContent>
             </Card>
-
-            {/* Microphone Controls - samo v mikrofon načinu */}
-            {useMicrophoneMode && (
-              <MicrophoneControls 
-                disabled={!isPlaying}
-                targetChord={currentChord}
-                autoStart={isPlaying && useMicrophoneMode} // Auto-start only in microphone mode
-                useMicrophoneMode={useMicrophoneMode}
-                enableChordDetection={enableChordDetection}
-                onAudioData={(audioLevel) => {
-                  // Audio level monitoring only for debugging
-                  if (audioLevel > 0.001) {
-                    console.log('Audio level:', audioLevel);
-                  }
-                }}
-                onChordDetected={() => {
-                  // Advance when any chord is detected - only when chord accuracy is OFF
-                  if (useMicrophoneMode && !enableChordDetection) {
-                    advanceToNextChord();
-                  }
-                }}
-                onChordMatched={() => {
-                  // Advance when target chord is matched - only when chord accuracy is ON
-                  if (useMicrophoneMode && enableChordDetection) {
-                    advanceToNextChord();
-                  }
-                }}
-              />
-            )}
             
             {/* Diagram Settings */}
             <Card>
