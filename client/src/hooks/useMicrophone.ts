@@ -45,6 +45,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const dataArrayRef = useRef<Uint8Array | null>(null);
   const passiveDataArrayRef = useRef<Uint8Array | null>(null);
   const lastUpdateTimeRef = useRef<number>(0);
+  const passiveLastUpdateTimeRef = useRef<number>(0);
 
   // Check for microphone permission on mount
   useEffect(() => {
@@ -187,17 +188,22 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   }, [isRecording]);
 
   const updatePassiveAudioLevel = useCallback(() => {
-    if (!passiveAnalyserRef.current || !passiveDataArrayRef.current) return;
+    console.log('updatePassiveAudioLevel called - isListening:', isListening, 'analyser:', !!passiveAnalyserRef.current, 'dataArray:', !!passiveDataArrayRef.current);
+    
+    if (!passiveAnalyserRef.current || !passiveDataArrayRef.current) {
+      console.log('Missing passive analyser or data array - stopping');
+      return;
+    }
 
     const now = performance.now();
     // Throttle updates to ~15fps for better performance
-    if (now - lastUpdateTimeRef.current < 67) {
+    if (now - passiveLastUpdateTimeRef.current < 67) { // FIXED: používa passiveLastUpdateTimeRef
       if (isListening) {
         passiveAnimationFrameRef.current = requestAnimationFrame(updatePassiveAudioLevel);
       }
       return;
     }
-    lastUpdateTimeRef.current = now;
+    passiveLastUpdateTimeRef.current = now; // FIXED: používa passiveLastUpdateTimeRef
 
     // Use time-domain data for audio level computation (no chord detection)
     passiveAnalyserRef.current.getByteTimeDomainData(passiveDataArrayRef.current);
