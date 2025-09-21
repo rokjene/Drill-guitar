@@ -399,44 +399,43 @@ export default function Home() {
           </div>
         )}
 
-        {/* 4. Spodnji grid za nastavitve in statistike */}
-        <div className="grid lg:grid-cols-2 gap-8">
-          {/* Settings Column */}
-          <div className="space-y-6">
-            {/* Practice Mode Selection */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Practice Mode</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="interval-mode"
-                      checked={!useMicrophoneMode}
-                      onCheckedChange={(checked) => setUseMicrophoneMode(!checked)}
-                      data-testid="checkbox-interval-mode"
-                    />
-                    <Label htmlFor="interval-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      Interval mode (automatic chord changes)
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="microphone-mode"
-                      checked={useMicrophoneMode}
-                      onCheckedChange={(checked) => setUseMicrophoneMode(checked === true)}
-                      data-testid="checkbox-microphone-mode"
-                    />
-                    <Label htmlFor="microphone-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      Microphone mode (advance when any chord detected)
-                    </Label>
-                  </div>
+        {/* 4. Practice Mode and Display Settings Grid */}
+        <div className="grid lg:grid-cols-2 gap-8 mb-8">
+          {/* Practice Mode Column */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Practice Mode</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="interval-mode"
+                    checked={!useMicrophoneMode}
+                    onCheckedChange={(checked) => setUseMicrophoneMode(!checked)}
+                    data-testid="checkbox-interval-mode"
+                  />
+                  <Label htmlFor="interval-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    Interval mode (automatic chord changes)
+                  </Label>
                 </div>
-              </CardContent>
-            </Card>
-            
-            {/* Diagram Settings */}
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="microphone-mode"
+                    checked={useMicrophoneMode}
+                    onCheckedChange={(checked) => setUseMicrophoneMode(checked === true)}
+                    data-testid="checkbox-microphone-mode"
+                  />
+                  <Label htmlFor="microphone-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    Microphone mode (advance when any chord detected)
+                  </Label>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Display Settings Column */}
+          <div className="space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Display Settings</CardTitle>
@@ -474,15 +473,15 @@ export default function Home() {
               onToggleChordType={handleToggleChordType}
             />
           </div>
+        </div>
 
-          {/* Statistics Column */}
-          <div>
-            <PracticeStats
-              sessionDuration={sessionDuration}
-              chordsPlayed={chordsPlayed}
-              currentStreak={0}
-            />
-          </div>
+        {/* 5. Practice Statistics at the bottom */}
+        <div className="mb-8">
+          <PracticeStats
+            sessionDuration={sessionDuration}
+            chordsPlayed={chordsPlayed}
+            currentStreak={0}
+          />
         </div>
 
         {/* Footer Instructions */}
