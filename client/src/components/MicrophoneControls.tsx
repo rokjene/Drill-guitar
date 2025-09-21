@@ -15,9 +15,10 @@ interface MicrophoneControlsProps {
   targetChord?: Chord | null;
   onChordMatched?: () => void; // When target chord is correctly played
   onChordDetected?: () => void; // When any chord is detected
+  autoStart?: boolean; // Auto-start recording when practice begins
 }
 
-export default function MicrophoneControls({ onAudioData, disabled = false, targetChord, onChordMatched, onChordDetected }: MicrophoneControlsProps) {
+export default function MicrophoneControls({ onAudioData, disabled = false, targetChord, onChordMatched, onChordDetected, autoStart = false }: MicrophoneControlsProps) {
   const {
     isRecording,
     hasPermission,
@@ -68,6 +69,14 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
     }
     prevDetectedRef.current = hasDetectedChord || false;
   }, [detectedChord, onChordDetected, disabled]);
+
+  // Auto-start recording when practice begins and microphone mode is active
+  useEffect(() => {
+    if (autoStart && !disabled && !isRecording && hasPermission) {
+      console.log('Auto-starting microphone recording...');
+      startRecording();
+    }
+  }, [autoStart, disabled, isRecording, hasPermission, startRecording]);
 
   const handleToggleRecording = async () => {
     if (isRecording) {

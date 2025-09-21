@@ -102,6 +102,11 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const rms = Math.sqrt(sum / dataArrayRef.current.length);
     
     setAudioLevel(rms);
+    
+    // Debug logging for audio levels
+    if (rms > 0.001) {
+      console.log('Audio detected! RMS:', rms.toFixed(4));
+    }
 
     // Perform chord detection if audio level is above threshold (lowered for better detection)
     if (rms > 0.01 && analyserRef.current) { // Lower threshold for better sensitivity
@@ -129,6 +134,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
         if (!granted) return;
       }
 
+      console.log('Starting recording - requesting microphone access...');
       const stream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
           echoCancellation: false,
@@ -137,19 +143,34 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
           sampleRate: 44100
         }
       });
+      
+      console.log('Microphone stream acquired:', stream.getAudioTracks()[0]);
 
       mediaStreamRef.current = stream;
 
       // Create audio context with Safari compatibility
       const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
       const audioContext = new AudioContextClass();
+      
+      // Resume audio context if needed (Chrome auto-suspend policy)
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+        console.log('Audio context resumed');
+      }
+      
       const analyser = audioContext.createAnalyser();
       const microphone = audioContext.createMediaStreamSource(stream);
       
       // Configure analyser for better performance and stability
       analyser.fftSize = 2048;
-      analyser.smoothingTimeConstant = 0.8; // Add smoothing for stability
+      analyser.smoothingTimeConstant = 0.3; // Less aggressive smoothing for better responsiveness
       microphone.connect(analyser);
+      
+      console.log('Audio context setup complete:', {
+        sampleRate: audioContext.sampleRate,
+        state: audioContext.state,
+        fftSize: analyser.fftSize
+      });
 
       // Pre-allocate data array for better performance
       dataArrayRef.current = new Uint8Array(analyser.fftSize);

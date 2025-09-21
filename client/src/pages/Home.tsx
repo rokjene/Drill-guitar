@@ -296,15 +296,20 @@ export default function Home() {
             {/* Microphone Controls - samo v mikrofon načinu */}
             {useMicrophoneMode && (
               <MicrophoneControls 
-                disabled={!isPlaying}
+                disabled={!isPlaying || !useMicrophoneMode}
                 targetChord={currentChord}
+                autoStart={isPlaying && useMicrophoneMode} // Auto-start only in microphone mode
                 onAudioData={(audioLevel) => {
-                  // Audio level monitoring
-                  console.log('Audio level:', audioLevel);
+                  // Audio level monitoring only for debugging
+                  if (audioLevel > 0.001) {
+                    console.log('Audio level:', audioLevel);
+                  }
                 }}
                 onChordDetected={() => {
-                  // Advance to next chord when any chord is detected
-                  advanceToNextChord();
+                  // Advance to next chord when any chord is detected (only in mic mode)
+                  if (useMicrophoneMode) {
+                    advanceToNextChord();
+                  }
                 }}
               />
             )}
