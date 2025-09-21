@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Guitar, SkipForward } from "lucide-react";
+import { Guitar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ChordDisplay from "@/components/ChordDisplay";
 import PracticeControls from "@/components/PracticeControls";
@@ -18,7 +18,7 @@ export default function Home() {
   const [intervalSeconds, setIntervalSeconds] = useState(5);
   const [selectedChordTypes, setSelectedChordTypes] = useState<ChordType[]>([...CHORD_TYPES]);
   const [chordsPlayed, setChordsPlayed] = useState<Chord[]>([]);
-  const [firstChordTime, setFirstChordTime] = useState<Date | null>(null);
+  const [chordTimestamps, setChordTimestamps] = useState<Date[]>([]);
   const [chordsPerMinute, setChordsPerMinute] = useState<number | null>(null);
   const [showChordDiagram, setShowChordDiagram] = useState(false);
   const [excludeHighFrets, setExcludeHighFrets] = useState(true);
@@ -31,17 +31,33 @@ export default function Home() {
   
   
 
-  // Calculate chords per minute
+  // Calculate chords per minute from rolling window of last 12 chords
   const calculateCPM = useCallback(() => {
-    if (chordsPlayed.length >= 2 && firstChordTime) {
-      const now = new Date();
-      const minutesElapsed = (now.getTime() - firstChordTime.getTime()) / (1000 * 60);
-      // Don't count the first chord - it's just the timing start
-      const chordsCountedForRate = chordsPlayed.length - 1;
+    // Only show CPM in microphone mode and after at least 6 chords
+    if (!useMicrophoneMode || chordTimestamps.length < 6) {
+      setChordsPerMinute(null);
+      return;
+    }
+    
+    // Use last 12 timestamps (or fewer if less than 12 total)
+    const relevantTimestamps = chordTimestamps.slice(-12);
+    if (relevantTimestamps.length < 2) {
+      setChordsPerMinute(null);
+      return;
+    }
+    
+    // Calculate time span from first to last timestamp in window
+    const firstTime = relevantTimestamps[0];
+    const lastTime = relevantTimestamps[relevantTimestamps.length - 1];
+    const minutesElapsed = (lastTime.getTime() - firstTime.getTime()) / (1000 * 60);
+    
+    if (minutesElapsed > 0) {
+      // Count chords between first and last (exclude first from count)
+      const chordsCountedForRate = relevantTimestamps.length - 1;
       const cpm = Math.floor(chordsCountedForRate / minutesElapsed);
       setChordsPerMinute(cpm);
     }
-  }, [chordsPlayed.length, firstChordTime]);
+  }, [chordTimestamps, useMicrophoneMode]);
 
   // Generate random chord from selected types
   const generateRandomChord = useCallback((): Chord => {
@@ -91,13 +107,12 @@ export default function Home() {
     
     const newChord = generateRandomChord();
     setCurrentChord(newChord);
-    setChordsPlayed(prev => {
-      const newChordsPlayed = [...prev, newChord];
-      // Set first chord time if this is the first chord
-      if (newChordsPlayed.length === 1) {
-        setFirstChordTime(new Date());
-      }
-      return newChordsPlayed;
+    const currentTime = new Date();
+    setChordsPlayed(prev => [...prev, newChord]);
+    setChordTimestamps(prev => {
+      // Keep only last 12 timestamps for rolling window
+      const newTimestamps = [...prev, currentTime];
+      return newTimestamps.length > 12 ? newTimestamps.slice(-12) : newTimestamps;
     });
     lastChordAdvanceTimeRef.current = now;
     
@@ -116,18 +131,19 @@ export default function Home() {
     }
   }, [generateRandomChord, useMicrophoneMode]);
 
-  // Update CPM whenever chords are played
+  // Update CPM whenever timestamps change
   useEffect(() => {
     calculateCPM();
-  }, [chordsPlayed, calculateCPM]);
+  }, [chordTimestamps, calculateCPM]);
 
   // Initialize first chord when starting practice (for both modes)
   useEffect(() => {
     if (isPlaying && selectedChordTypes.length > 0 && !currentChord) {
       const firstChord = generateRandomChord();
+      const firstTime = new Date();
       setCurrentChord(firstChord);
       setChordsPlayed([firstChord]);
-      setFirstChordTime(new Date());
+      setChordTimestamps([firstTime]);
       
       // Start next button timer for first chord in microphone mode
       if (useMicrophoneMode) {
@@ -213,7 +229,7 @@ export default function Home() {
     setIsPlaying(false);
     setCurrentChord(null);
     setChordsPlayed([]);
-    setFirstChordTime(null);
+    setChordTimestamps([]);
     setChordsPerMinute(null);
     
     // Clear next button timer
@@ -288,23 +304,9 @@ export default function Home() {
             intervalSeconds={intervalSeconds}
             useMicrophoneMode={useMicrophoneMode}
             chordsPerMinute={chordsPerMinute}
+            showNextButton={showNextButton}
+            onNextChord={advanceToNextChord}
           />
-          
-          {/* Next Button - appears after 10 seconds in microphone mode */}
-          {useMicrophoneMode && isPlaying && showNextButton && (
-            <div className="flex flex-col items-center">
-              <Button
-                onClick={advanceToNextChord}
-                variant="outline"
-                size="default"
-                className="min-w-[100px] gap-2"
-                data-testid="button-next-chord"
-              >
-                <SkipForward className="w-4 h-4" />
-                Next
-              </Button>
-            </div>
-          )}
         </div>
 
         {/* 3. Microphone Controls v microphone mode */}

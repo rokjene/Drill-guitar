@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SkipForward } from "lucide-react";
 import type { Chord } from "@shared/schema";
 import { formatChordDisplay, getChordDiagram } from "@shared/schema";
 import ChordDiagram from "./ChordDiagram";
@@ -12,9 +13,11 @@ interface ChordDisplayProps {
   intervalSeconds?: number;
   useMicrophoneMode?: boolean;
   chordsPerMinute?: number | null;
+  showNextButton?: boolean;
+  onNextChord?: () => void;
 }
 
-export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false, intervalSeconds = 5, useMicrophoneMode = false, chordsPerMinute = null }: ChordDisplayProps) {
+export default function ChordDisplay({ chord, isPlaying, showChordDiagram = false, intervalSeconds = 5, useMicrophoneMode = false, chordsPerMinute = null, showNextButton = false, onNextChord }: ChordDisplayProps) {
   const [isBlurred, setIsBlurred] = useState(false);
   
   // Blur efekt - 5 sekund v microphone modu, 50% interval časa v interval modu
@@ -74,10 +77,26 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
           <div className="w-4 h-4 bg-green-500 rounded-full mx-auto animate-pulse" data-testid="indicator-playing" />
         )}
         
-        {/* CPM Counter - bottom right corner */}
-        {chordsPerMinute !== null && (
-          <div className="absolute bottom-4 right-4 text-xl font-bold text-green-600 dark:text-green-400" data-testid="text-cpm">
+        {/* CPM Counter - bottom left corner (microphone mode only) */}
+        {useMicrophoneMode && chordsPerMinute !== null && (
+          <div className="absolute bottom-4 left-4 text-xl font-bold text-green-600 dark:text-green-400" data-testid="text-cpm">
             {chordsPerMinute} chord/min
+          </div>
+        )}
+        
+        {/* Next Button - bottom right corner (microphone mode only) */}
+        {useMicrophoneMode && isPlaying && showNextButton && onNextChord && (
+          <div className="absolute bottom-4 right-4">
+            <Button
+              onClick={onNextChord}
+              variant="outline"
+              size="sm"
+              className=""
+              data-testid="button-next-chord"
+            >
+              <SkipForward className="w-4 h-4" />
+              Next
+            </Button>
           </div>
         )}
       </div>
