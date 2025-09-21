@@ -22,6 +22,9 @@ export interface MicrophoneControls {
   startPassiveListening: () => Promise<void>;
   stopPassiveListening: () => void;
   setSensitivity: (value: number) => void;
+  setLearningMode: (enabled: boolean) => void;
+  getLearnedSamplesCount: () => number;
+  isLearningMode: boolean;
 }
 
 export function useMicrophone(): MicrophoneState & MicrophoneControls {
@@ -58,6 +61,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const silenceThresholdRef = useRef<number>(0.005);
   const lastSilenceTimeRef = useRef<number>(0);
   const sensitivityThresholdRef = useRef<number>(0.10); // Default 10%
+  const [isLearningMode, setIsLearningMode] = useState(false);
+  const guitarSamplesRef = useRef<Array<{bass: number, mid: number, high: number, spectralCentroid: number}>>([]);
 
   // Check for microphone permission on mount
   useEffect(() => {
@@ -157,8 +162,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   }, [selectedDeviceId, enumerateDevices]);
 
   // Analyze frequency spectrum to detect guitar-like sounds vs whistling/voice
-  const analyzeGuitarFrequencies = (frequencyData: Uint8Array): boolean => {
-    if (!frequencyData || frequencyData.length === 0) return false;
+  const analyzeGuitarFrequencies = (frequencyData: Uint8Array): {isGuitar: boolean, bass: number, mid: number, high: number, spectralCentroid: number} => {
+    if (!frequencyData || frequencyData.length === 0) return {isGuitar: false, bass: 0, mid: 0, high: 0, spectralCentroid: 0};
     
     const sampleRate = 44100; // Assuming 44.1kHz sample rate
     const nyquist = sampleRate / 2;
@@ -277,7 +282,13 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       });
     }
     
-    return isGuitarLike;
+    return {
+      isGuitar: isGuitarLike,
+      bass: avgBass,
+      mid: avgMid,
+      high: avgHigh,
+      spectralCentroid: spectralCentroid
+    };
   };
 
   const updateAudioLevel = useCallback(() => {
@@ -336,7 +347,26 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const timeSinceSilence = now - lastSilenceTimeRef.current;
     
     // Guitar frequency analysis: Check for guitar-like harmonics FIRST
-    const isGuitarSound = analyzeGuitarFrequencies(frequencyBinsRef.current);
+    const guitarAnalysis = analyzeGuitarFrequencies(frequencyBinsRef.current);
+    let isGuitarSound = guitarAnalysis.isGuitar;
+    
+    // In learning mode, collect guitar samples when user plays loud enough
+    if (isLearningMode && rms > 0.05 && guitarAnalysis.isGuitar) {
+      const sample = {
+        bass: guitarAnalysis.bass,
+        mid: guitarAnalysis.mid, 
+        high: guitarAnalysis.high,
+        spectralCentroid: guitarAnalysis.spectralCentroid
+      };
+      guitarSamplesRef.current.push(sample);
+      
+      // Keep only last 20 samples to avoid memory issues
+      if (guitarSamplesRef.current.length > 20) {
+        guitarSamplesRef.current.shift();
+      }
+      
+      console.log(`🎸 Guitar sample collected! Total: ${guitarSamplesRef.current.length}`, sample);
+    }
     
     // Better attack detection: look for sudden jump in RMS level
     const recentAvgRms = rmsHistoryRef.current.length > 0 
@@ -692,6 +722,21 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     };
   }, [stopRecording, stopPassiveListening]);
 
+  const setLearningMode = useCallback((enabled: boolean) => {
+    setIsLearningMode(enabled);
+    if (!enabled) {
+      // Clear samples when stopping learning
+      guitarSamplesRef.current = [];
+      console.log('🎸 Guitar learning stopped, samples cleared');
+    } else {
+      console.log('🎸 Guitar learning started');
+    }
+  }, []);
+
+  const getLearnedSamplesCount = useCallback(() => {
+    return guitarSamplesRef.current.length;
+  }, []);
+
   return {
     isRecording,
     isListening,
@@ -709,6 +754,9 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     selectDevice,
     startPassiveListening,
     stopPassiveListening,
-    setSensitivity
+    setSensitivity,
+    setLearningMode,
+    getLearnedSamplesCount,
+    isLearningMode
   };
 }

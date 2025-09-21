@@ -32,7 +32,6 @@ export default function MicrophoneControls({
 }: MicrophoneControlsProps) {
   // Sensitivity setting (1-50% range, default 10%)
   const [sensitivity, setSensitivity] = useState([10]);
-  const [isLearning, setIsLearning] = useState(false);
   const [learnedSamples, setLearnedSamples] = useState(0);
   
   const {
@@ -52,7 +51,10 @@ export default function MicrophoneControls({
     selectDevice,
     startPassiveListening,
     stopPassiveListening,
-    setSensitivity: setMicrophoneSensitivity
+    setSensitivity: setMicrophoneSensitivity,
+    setLearningMode,
+    getLearnedSamplesCount,
+    isLearningMode: hookLearningMode
   } = useMicrophone();
 
   // Track previous chord detection to detect any new chords
@@ -64,6 +66,17 @@ export default function MicrophoneControls({
       setMicrophoneSensitivity(sensitivity[0] / 100); // Convert percentage to 0-1 range
     }
   }, [sensitivity, setMicrophoneSensitivity]);
+
+  // Sync learned samples count from the hook
+  useEffect(() => {
+    if (getLearnedSamplesCount) {
+      const interval = setInterval(() => {
+        setLearnedSamples(getLearnedSamplesCount());
+      }, 500); // Update every 500ms
+      
+      return () => clearInterval(interval);
+    }
+  }, [getLearnedSamplesCount]);
 
   // Pass audio data to parent component via useEffect to avoid side effects during render
   useEffect(() => {
@@ -255,22 +268,21 @@ export default function MicrophoneControls({
             </div>
             <button
               onClick={() => {
-                setIsLearning(!isLearning);
-                if (!isLearning) {
-                  setLearnedSamples(0);
+                if (setLearningMode) {
+                  setLearningMode(!hookLearningMode);
                 }
               }}
               className={`w-full px-3 py-2 text-xs rounded-md transition-colors ${
-                isLearning
+                hookLearningMode
                   ? 'bg-green-600 hover:bg-green-700 text-white'
                   : 'bg-blue-600 hover:bg-blue-700 text-white'
               }`}
               data-testid="button-learn-guitar"
             >
-              {isLearning ? '⏹️ Stop Learning' : '🔍 Learn Your Guitar'}
+              {hookLearningMode ? '⏹️ Stop Learning' : '🔍 Learn Your Guitar'}
             </button>
             <div className="text-xs text-muted-foreground text-center">
-              {isLearning 
+              {hookLearningMode 
                 ? 'Play different chords/strings. System is learning your guitar sound.'
                 : 'Train the system to recognize your specific guitar sound'
               }
