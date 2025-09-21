@@ -51,6 +51,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const previousRmsRef = useRef<number>(0);
   const rmsHistoryRef = useRef<number[]>([]);
   const lastAttackTimeRef = useRef<number>(0);
+  const lastAttackDetectionTimeRef = useRef<number>(0);
   const frequencyBinsRef = useRef<Uint8Array | null>(null);
   const peakHistoryRef = useRef<number[]>([]);
   const silenceThresholdRef = useRef<number>(0.005);
@@ -326,9 +327,15 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       ? rmsHistoryRef.current.reduce((a, b) => a + b, 0) / rmsHistoryRef.current.length 
       : 0;
     
+    // Check if enough time has passed since last attack detection
+    const timeSinceLastDetection = now - lastAttackDetectionTimeRef.current;
+    const minDetectionInterval = 300; // Minimum 300ms between detections
+    
     const isAttack = (
-      rms > 0.02 &&               // Strong signal
-      rms > recentAvgRms * 3      // At least 3x higher than recent average (sudden jump)
+      rms > 0.05 &&                      // Much stronger signal required
+      rms > recentAvgRms * 5 &&          // At least 5x higher than recent average (bigger jump)
+      rms > 0.01 &&                      // Minimum absolute threshold to avoid noise
+      timeSinceLastDetection > minDetectionInterval  // Enough time since last detection
     );
     
     // Update RMS history for smoothing
@@ -364,6 +371,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     if (isAttack && isGuitarLike && timeSinceLastAttack > minAttackInterval && analyserRef.current) {
       console.log('🎸 Guitar attack detected! Triggering chord detection');
       lastAttackTimeRef.current = now;
+      lastAttackDetectionTimeRef.current = now; // Update detection time
       
       try {
         const chordResult = detectChord(analyserRef.current, 0.1); // Lower threshold on confirmed guitar attacks
