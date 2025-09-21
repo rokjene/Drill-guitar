@@ -5,6 +5,7 @@ import PracticeControls from "@/components/PracticeControls";
 import ChordTypeFilter from "@/components/ChordTypeFilter";
 import PracticeStats from "@/components/PracticeStats";
 import ThemeToggle from "@/components/ThemeToggle";
+import MicrophoneControls from "@/components/MicrophoneControls";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -237,6 +238,15 @@ export default function Home() {
               onPause={handlePause}
               onReset={handleReset}
               onIntervalChange={setIntervalSeconds}
+            />
+
+            {/* Microphone Controls */}
+            <MicrophoneControls 
+              disabled={!isPlaying}
+              onAudioData={(audioLevel) => {
+                // TODO: Implement chord detection based on audio level
+                console.log('Audio level:', audioLevel);
+              }}
             />
             
             {/* Diagram Settings */}
