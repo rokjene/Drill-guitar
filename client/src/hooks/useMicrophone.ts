@@ -206,14 +206,15 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     // 2. Balanced mid and high content for harmonics
     // 3. Whistling typically lacks bass and has concentrated high-frequency content
     
-    const hasBass = avgBass > 30; // Guitar should have some bass content
-    const hasBalancedMids = avgMid > 20; // Guitar has mid-range harmonics
+    const hasBass = avgBass > 25; // Guitar should have some bass content
+    const hasBalancedMids = avgMid > 15; // Guitar has mid-range harmonics
     const whistleScore = avgWhistle / Math.max(avgBass + avgMid, 1); // Ratio of whistle energy to low/mid
     
-    // If whistle energy dominates without bass support, likely whistling
-    const isLikelyWhistle = whistleScore > 3 && !hasBass;
+    // More aggressive whistle detection
+    const isLikelyWhistle = whistleScore > 2.5 && avgBass < 20;
+    const isLikelyVoice = avgWhistle > 50 && avgBass < 15 && avgMid < 25;
     
-    const isGuitarLike = hasBass && hasBalancedMids && !isLikelyWhistle;
+    const isGuitarLike = hasBass && hasBalancedMids && !isLikelyWhistle && !isLikelyVoice;
     
     // Debug logging (uncomment for troubleshooting)
     if (avgBass > 10 || avgMid > 10) { // Only log when there's meaningful signal
@@ -266,7 +267,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     // Attack detection: Look for rapid increases in amplitude
     const previousRms = previousRmsRef.current;
     const rmsIncrease = rms - previousRms;
-    const isAttack = rmsIncrease > 0.02 && rms > 0.03; // Sudden jump in amplitude
+    const isAttack = rmsIncrease > 0.015 && rms > 0.025; // More sensitive attack detection
     
     // Update RMS history for smoothing
     rmsHistoryRef.current.push(rms);

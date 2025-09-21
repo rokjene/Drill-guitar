@@ -140,8 +140,8 @@ export default function Home() {
   // Function to advance to next chord (used by both timer and microphone mode)
   const advanceToNextChord = useCallback(() => {
     const now = Date.now();
-    // Prevent rapid chord advancement (minimum 2 seconds between advances in microphone mode)
-    if (useMicrophoneMode && now - lastChordAdvanceTimeRef.current < 2000) {
+    // Prevent rapid chord advancement (minimum 200ms between advances in microphone mode for stability)
+    if (useMicrophoneMode && now - lastChordAdvanceTimeRef.current < 200) {
       return;
     }
     
@@ -211,7 +211,7 @@ export default function Home() {
         clearInterval(interval);
       }
     };
-  }, [isPlaying, intervalSeconds, useMicrophoneMode, currentChord, advanceToNextChord]);
+  }, [isPlaying, intervalSeconds, useMicrophoneMode, currentChord]);
   
   // Handle microphone mode enable/disable and timer cleanup
   useEffect(() => {
