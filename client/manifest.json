@@ -1,6 +1,6 @@
 {
   "name": "Guitar Chords Drill",
-  "short_name": "Chords Drill",
+  "short_name": "Guitar Chords Drill",
   "description": "Practice guitar barre chords with microphone detection and customizable timing",
   "start_url": "/",
   "display": "standalone",
