@@ -58,6 +58,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const silenceThresholdRef = useRef<number>(0.005);
   const lastSilenceTimeRef = useRef<number>(0);
   const sensitivityThresholdRef = useRef<number>(0.10); // Default 10%
+  const previousWasGuitarRef = useRef<boolean>(false);
 
   // Check for microphone permission on mount
   useEffect(() => {
@@ -347,16 +348,17 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const timeSinceLastDetection = now - lastAttackDetectionTimeRef.current;
     const minDetectionInterval = 300; // Minimum 300ms between detections
 
-    // Different thresholds for guitar vs non-guitar sounds
+    // GUITAR SOUND: More lenient thresholds
+    // NON-GUITAR SOUND: Extremely strict thresholds to block keyboard hits
     const isAttack = isGuitarSound ? (
-      // More sensitive for confirmed guitar sounds
-      rms > 0.02 &&                      // Lower threshold for guitar
-      rms > recentAvgRms * 2.5 &&        // Smaller jump needed for guitar
+      // Confirmed guitar sounds - allow through easily
+      rms > 0.01 &&                      // Very low threshold for guitar
+      rms > recentAvgRms * 1.5 &&        // Small jump needed for guitar
       timeSinceLastDetection > minDetectionInterval
     ) : (
-      // EXTREMELY strict for non-guitar sounds (keyboard hits, environment)
-      rms > 0.15 &&                      // Much higher threshold for non-guitar
-      rms > recentAvgRms * 15 &&         // Enormous jump needed
+      // Non-guitar sounds (keyboard hits, voice, environment) - BLOCK with extreme thresholds
+      rms > 0.25 &&                      // VERY high threshold (25%) for non-guitar
+      rms > recentAvgRms * 20 &&         // HUGE jump needed
       timeSinceLastDetection > minDetectionInterval
     );
     
@@ -374,16 +376,15 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const minAttackInterval = 300; // 300ms minimum between attacks for stability
     
     // Debug logging for attack detection - ALWAYS log when RMS is high
-    if (rms > 0.02) { // Log all frames with significant audio
+    if (rms > 0.01) { // Log all frames with significant audio
       console.log('🔍 Attack Analysis:', {
         isAttack,
         rms: rms.toFixed(3),
         rmsIncrease: rmsIncrease.toFixed(3),
         timeSinceSilence: timeSinceSilence.toFixed(0),
         isGuitarLike: isGuitarSound,
-        meetsRmsThreshold: rms > 0.01,
-        meetsIncreaseThreshold: rmsIncrease > 0.01,
-        meetsSilenceThreshold: timeSinceSilence < 2000
+        guitarThreshold: isGuitarSound ? '1%' : '25%',
+        sensitivity: sensitivityThresholdRef.current.toFixed(3)
       });
     }
     
@@ -391,6 +392,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       console.log('🎸 Guitar attack detected! Triggering chord detection');
       lastAttackTimeRef.current = now;
       lastAttackDetectionTimeRef.current = now; // Update detection time
+      previousWasGuitarRef.current = true; // Mark that we detected guitar
       
       try {
         const chordResult = detectChord(analyserRef.current, 0.1); // Lower threshold on confirmed guitar attacks
@@ -400,14 +402,22 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
         console.warn('Chord detection error:', error);
       }
     } else if (!isGuitarSound && rms > 0.01) {
-      // Clear chord detection for non-guitar sounds (like whistling)
-      if (Math.random() < 0.1) { // Log only occasionally to avoid spam
-        console.log('🚫 Non-guitar sound detected, ignoring');
+      // BLOCK ALL non-guitar sounds - no chord detection whatsoever
+      if (Math.random() < 0.05) { // Log occasionally to confirm blocking
+        console.log('🚫 Non-guitar sound BLOCKED (keyboard hit/voice)');
       }
-      setDetectedChord(null);
+      // DO NOT trigger any chord detection OR state changes for non-guitar sounds
+      // Animation loop continues but no attack processing or state changes
+      if (mediaStreamRef.current && analyserRef.current) {
+        animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
+      }
+      return; // COMPLETELY exit - no setDetectedChord calls for non-guitar
     } else if (avgRms < 0.01) {
-      // Clear detection when sound level drops significantly
-      setDetectedChord(null);
+      // Clear detection when sound level drops significantly (only for guitar)
+      if (isGuitarSound || previousWasGuitarRef.current) {
+        setDetectedChord(null);
+        previousWasGuitarRef.current = false;
+      }
     }
     
     previousRmsRef.current = rms;
