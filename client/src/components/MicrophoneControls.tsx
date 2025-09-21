@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Mic, MicOff, AlertTriangle, Volume2, CheckCircle, Target, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,16 +50,21 @@ export default function MicrophoneControls({
     stopPassiveListening
   } = useMicrophone();
 
-  // Calculate chord comparison (only when chord detection is enabled)
-  const comparison = useMemo(() => {
-    if (!enableChordDetection || !detectedChord || !targetChord) return null;
-    return compareChords(detectedChord, targetChord);
-  }, [enableChordDetection, detectedChord, targetChord]);
-
   // Track previous match state to detect new matches
   const prevMatchRef = useRef(false);
   // Track previous chord detection to detect any new chords
   const prevDetectedRef = useRef(false);
+  // Track previous top chord to detect chord changes
+  const prevTopChordRef = useRef<string | null>(null);
+  
+  // Persistent state for last detected chord (stays visible until next detection)
+  const [lastDetectedChord, setLastDetectedChord] = useState<typeof detectedChord>(null);
+
+  // Calculate chord comparison (only when chord detection is enabled)
+  const comparison = useMemo(() => {
+    if (!enableChordDetection || !lastDetectedChord || !targetChord) return null;
+    return compareChords(lastDetectedChord, targetChord);
+  }, [enableChordDetection, lastDetectedChord, targetChord]);
 
   // Pass audio data to parent component via useEffect to avoid side effects during render
   useEffect(() => {
@@ -83,10 +88,20 @@ export default function MicrophoneControls({
     if (disabled) return; // Don't advance when paused
     
     const hasDetectedChord = detectedChord && detectedChord.possibleChords.length > 0;
+    const currentTopChord = detectedChord?.possibleChords?.[0] || null;
+    
+    // Trigger progression callback only on first detection (rising edge)
     if (hasDetectedChord && !prevDetectedRef.current && onChordDetected) {
       onChordDetected(); // Always advance when any chord is detected in microphone mode
     }
+    
+    // Update persistent detected chord display when top chord changes (not just rising edge)
+    if (currentTopChord !== prevTopChordRef.current && detectedChord) {
+      setLastDetectedChord(detectedChord);
+    }
+    
     prevDetectedRef.current = hasDetectedChord || false;
+    prevTopChordRef.current = currentTopChord;
   }, [detectedChord, onChordDetected, disabled]);
 
   // Load devices on mount if permission is granted
@@ -106,6 +121,14 @@ export default function MicrophoneControls({
       stopRecording();
     }
   }, [autoStart, disabled, isRecording, hasPermission, startRecording, stopRecording]);
+
+  // Clear persistent detection display when recording starts (new session)
+  useEffect(() => {
+    if (isRecording) {
+      setLastDetectedChord(null);
+      prevTopChordRef.current = null;
+    }
+  }, [isRecording]);
 
   // Auto-request permission and start passive listening when microphone mode is selected (BUT NOT during recording)
   useEffect(() => {
@@ -302,40 +325,41 @@ export default function MicrophoneControls({
           </div>
         )}
 
-        {/* Chord Detection Results and Feedback */}
-        {isRecording && detectedChord && (
-          <div className="space-y-3 p-4 bg-muted/50 rounded-lg">
-            <div className="text-sm font-medium text-center">Zaznan akord:</div>
-            
-            {detectedChord.possibleChords.length > 0 ? (
-              <div className="text-center">
-                <div className="text-lg font-bold" data-testid={`text-detected-chord-${detectedChord.possibleChords[0]}`}>
-                  {detectedChord.possibleChords[0]}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  Zaupanje: {Math.round(detectedChord.confidence * 100)}%
-                </div>
-                {detectedChord.possibleChords.length > 1 && (
-                  <div className="text-xs text-muted-foreground mt-1">
-                    Možni akordinji: {detectedChord.possibleChords.slice(1, 3).join(', ')}
+        {/* Chord Detection Results and Feedback - Fixed Height Container to Prevent Layout Shift */}
+        <div className="min-h-[140px]">
+          {isRecording && (
+            <div className="space-y-3 p-4 bg-muted/50 rounded-lg">
+              <div className="text-sm font-medium text-center">Zaznan akord:</div>
+              
+              {lastDetectedChord && lastDetectedChord.possibleChords.length > 0 ? (
+                <div className="text-center">
+                  <div className="text-lg font-bold" data-testid={`text-detected-chord-${lastDetectedChord.possibleChords[0]}`}>
+                    {lastDetectedChord.possibleChords[0]}
                   </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-center text-sm text-muted-foreground">
-                Iščem akord...
-              </div>
-            )}
-            
-            {detectedChord.detectedNotes.length > 0 && (
-              <div className="text-xs text-muted-foreground text-center">
-                Note: {detectedChord.detectedNotes.slice(0, 4).map((note: DetectedNote) => 
-                  `${note.note}${note.octave}`
-                ).join(', ')}
-              </div>
-            )}
-          </div>
-        )}
+                  <div className="text-xs text-muted-foreground">
+                    Zaupanje: {Math.round(lastDetectedChord.confidence * 100)}%
+                  </div>
+                  {lastDetectedChord.possibleChords.length > 1 && (
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Možni akordinji: {lastDetectedChord.possibleChords.slice(1, 3).join(', ')}
+                    </div>
+                  )}
+                  {lastDetectedChord.detectedNotes.length > 0 && (
+                    <div className="text-xs text-muted-foreground text-center mt-2">
+                      Note: {lastDetectedChord.detectedNotes.slice(0, 4).map((note: DetectedNote) => 
+                        `${note.note}${note.octave}`
+                      ).join(', ')}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center text-sm text-muted-foreground">
+                  Iščem akord...
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Success Reward - Green Light */}
         {comparison?.isMatch && (
@@ -350,7 +374,7 @@ export default function MicrophoneControls({
         )}
 
         {/* Chord Comparison Feedback */}
-        {isRecording && targetChord && detectedChord && (
+        {isRecording && targetChord && lastDetectedChord && (
           <div className="space-y-2">
             {comparison && (
                 <div className={`p-3 rounded-lg text-center ${

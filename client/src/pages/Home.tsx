@@ -321,8 +321,8 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      {/* Main Content - Move chord display higher on screen */}
+      <main className="container mx-auto px-4 py-4">
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Left Column - Controls and Settings */}
           <div className="space-y-6">
@@ -450,8 +450,8 @@ export default function Home() {
             />
           </div>
 
-          {/* Center Column - Chord Display with Next Button */}
-          <div className="flex items-center justify-center gap-6">
+          {/* Center Column - Chord Display with Next Button - Positioned Higher */}
+          <div className="flex items-center justify-center gap-6 -mt-4">
             <ChordDisplay 
               chord={currentChord} 
               isPlaying={isPlaying} 
