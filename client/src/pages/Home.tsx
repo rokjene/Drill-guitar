@@ -263,7 +263,7 @@ export default function Home() {
             </div>
             <div>
               <h1 className="text-xl font-display font-bold" data-testid="text-app-title">
-                Guitar Chords Drill
+                Guitar Chords Drill App
               </h1>
             </div>
           </div>
@@ -419,7 +419,7 @@ export default function Home() {
           <div className="max-w-2xl mx-auto p-6 bg-muted rounded-lg">
             <h3 className="font-semibold mb-2">How to Practice</h3>
             <p className="text-sm text-muted-foreground">
-              Start the practice session and play each chord as it appears. 
+              NOVO: Start the practice session and play each chord as it appears. 
               In interval mode, chords change automatically at set intervals. 
               In microphone mode, chords advance when the app detects any sound above the sensitivity threshold. 
               Adjust settings to match your skill level and select which chord types to practice.
