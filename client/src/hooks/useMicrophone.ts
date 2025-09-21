@@ -34,7 +34,6 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const [detectedChord, setDetectedChord] = useState<ChordDetectionResult | null>(null);
   const [availableDevices, setAvailableDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
-  const [sensitivityThreshold, setSensitivityThreshold] = useState<number>(0.15); // Default 15%
 
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const passiveStreamRef = useRef<MediaStream | null>(null);
@@ -58,6 +57,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const peakHistoryRef = useRef<number[]>([]);
   const silenceThresholdRef = useRef<number>(0.005);
   const lastSilenceTimeRef = useRef<number>(0);
+  const sensitivityThresholdRef = useRef<number>(0.15); // Default 15%
 
   // Check for microphone permission on mount
   useEffect(() => {
@@ -105,7 +105,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   }, []);
 
   const setSensitivity = useCallback((value: number) => {
-    setSensitivityThreshold(value);
+    sensitivityThresholdRef.current = value;
     console.log('Sensitivity threshold set to:', Math.round(value * 100) + '%');
   }, []);
 
@@ -347,7 +347,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     const minDetectionInterval = 300; // Minimum 300ms between detections
     
     // MINIMUM VOLUME GATE - Absolute threshold that overrides everything
-    if (rms < sensitivityThreshold) {
+    if (rms < sensitivityThresholdRef.current) {
       // Too quiet - ignore completely regardless of any other factors
       return; // Exit early, don't even check for attacks
     }
