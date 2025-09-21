@@ -245,7 +245,7 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       hasBalancedMids && 
       !isLikelyWhistle && 
       !isLikelyVoice && 
-      spectralCentroid < 1800 // Raised threshold for guitar harmonics
+      spectralCentroid < 4000 // Much higher threshold for guitar with harmonics
     );
     
     // Debug logging (uncomment for troubleshooting)
