@@ -323,23 +323,21 @@ export default function Home() {
 
       {/* Main Content - Move chord display higher on screen */}
       <main className="container mx-auto px-4 py-4">
-        {/* Top Row - Practice Controls and Microphone Controls side by side */}
-        <div className="grid lg:grid-cols-2 gap-8 mb-8">
-          <div>
-            <PracticeControls
-              isPlaying={isPlaying}
-              intervalSeconds={intervalSeconds}
-              onPlay={handlePlay}
-              onPause={handlePause}
-              onReset={handleReset}
-              onIntervalChange={setIntervalSeconds}
-              showIntervalControls={!useMicrophoneMode}
-            />
-          </div>
+        {/* Top Section - Practice Controls */}
+        <div className="mb-8">
+          <PracticeControls
+            isPlaying={isPlaying}
+            intervalSeconds={intervalSeconds}
+            onPlay={handlePlay}
+            onPause={handlePause}
+            onReset={handleReset}
+            onIntervalChange={setIntervalSeconds}
+            showIntervalControls={!useMicrophoneMode}
+          />
           
-          {/* Microphone Controls - samo v mikrofon načinu */}
-          <div>
-            {useMicrophoneMode && (
+          {/* Microphone Controls under Start Practice - samo ko ni microphone mode */}
+          {!useMicrophoneMode && (
+            <div className="mt-6">
               <MicrophoneControls 
                 disabled={!isPlaying}
                 targetChord={currentChord}
@@ -365,8 +363,8 @@ export default function Home() {
                   }
                 }}
               />
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
@@ -484,8 +482,37 @@ export default function Home() {
             )}
           </div>
 
-          {/* Right Column - Statistics */}
-          <div>
+          {/* Right Column - Microphone Controls (when active) + Statistics */}
+          <div className="space-y-6">
+            {/* Microphone Controls - na desni strani v microphone mode */}
+            {useMicrophoneMode && (
+              <MicrophoneControls 
+                disabled={!isPlaying}
+                targetChord={currentChord}
+                autoStart={isPlaying && useMicrophoneMode} // Auto-start only in microphone mode
+                useMicrophoneMode={useMicrophoneMode}
+                enableChordDetection={enableChordDetection}
+                onAudioData={(audioLevel) => {
+                  // Audio level monitoring only for debugging
+                  if (audioLevel > 0.001) {
+                    console.log('Audio level:', audioLevel);
+                  }
+                }}
+                onChordDetected={() => {
+                  // Advance when any chord is detected - only when chord accuracy is OFF
+                  if (useMicrophoneMode && !enableChordDetection) {
+                    advanceToNextChord();
+                  }
+                }}
+                onChordMatched={() => {
+                  // Advance when target chord is matched - only when chord accuracy is ON
+                  if (useMicrophoneMode && enableChordDetection) {
+                    advanceToNextChord();
+                  }
+                }}
+              />
+            )}
+            
             <PracticeStats
               sessionDuration={sessionDuration}
               chordsPlayed={chordsPlayed}
