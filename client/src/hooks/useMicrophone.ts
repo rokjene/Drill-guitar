@@ -225,11 +225,14 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
     const spectralCentroid = magnitudeSum > 0 ? weightedSum / magnitudeSum : 0;
     
-    // Much more aggressive whistle and voice detection
+    // Smart whistle detection - catch non-guitar sounds but allow strong guitar bass
     const isLikelyWhistle = (
-      whistleScore > 1.0 ||       // Lower ratio threshold  
-      (avgWhistle > 25 && avgBass < 12) ||  // High whistle energy, low bass
-      (spectralCentroid > 1200 && spectralCentroid < 4000 && avgBass < 20) // Focused high frequency
+      (avgBass < 80 && (             // Only for weaker bass signals
+        whistleScore > 0.5 ||         // High whistle ratio
+        (avgWhistle > 15) ||          // Significant whistle energy
+        (spectralCentroid > 1500)     // High frequency focus
+      )) ||
+      (avgWhistle > avgBass * 0.8)    // Whistle dominates over bass
     );
     
     const isLikelyVoice = (
@@ -239,13 +242,16 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       spectralCentroid > 600
     );
     
-    // Guitar should have strong fundamentals (bass), rich harmonics (mid), and lower spectral centroid
+    // Authoritative guitar detection - strong bass overrides whistle detection
     const isGuitarLike = (
       hasBass && 
       hasBalancedMids && 
-      !isLikelyWhistle && 
-      !isLikelyVoice && 
-      spectralCentroid < 4000 // Much higher threshold for guitar with harmonics
+      (avgBass > 60 ||                 // Moderate bass = likely guitar (override whistle)
+       (!isLikelyWhistle &&            // For weaker signals, check whistle detection
+        !isLikelyVoice && 
+        spectralCentroid < 3500 &&     // More lenient spectral centroid
+        avgBass > avgWhistle * 1.1 &&  // Bass dominates whistle
+        avgMid > 15))                  // Good mid harmonics
     );
     
     // Debug logging (uncomment for troubleshooting)
