@@ -335,34 +335,12 @@ export default function Home() {
             showIntervalControls={!useMicrophoneMode}
           />
           
-          {/* Microphone Controls under Start Practice - samo ko ni microphone mode */}
-          {!useMicrophoneMode && (
-            <div className="mt-6">
-              <MicrophoneControls 
-                disabled={!isPlaying}
-                targetChord={currentChord}
-                autoStart={isPlaying && useMicrophoneMode} // Auto-start only in microphone mode
-                useMicrophoneMode={useMicrophoneMode}
-                enableChordDetection={enableChordDetection}
-                onAudioData={(audioLevel) => {
-                  // Audio level monitoring only for debugging
-                  if (audioLevel > 0.001) {
-                    console.log('Audio level:', audioLevel);
-                  }
-                }}
-                onChordDetected={() => {
-                  // Advance when any chord is detected - only when chord accuracy is OFF
-                  if (useMicrophoneMode && !enableChordDetection) {
-                    advanceToNextChord();
-                  }
-                }}
-                onChordMatched={() => {
-                  // Advance when target chord is matched - only when chord accuracy is ON
-                  if (useMicrophoneMode && enableChordDetection) {
-                    advanceToNextChord();
-                  }
-                }}
-              />
+          {/* Ready to practice message pod Start Practice */}
+          {!currentChord && (
+            <div className="mt-6 text-center">
+              <div className="text-2xl text-muted-foreground" data-testid="text-ready-message">
+                Ready to practice!
+              </div>
             </div>
           )}
         </div>

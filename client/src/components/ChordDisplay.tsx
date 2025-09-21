@@ -45,35 +45,32 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
   // Izračunaj diagram za trenutni akord
   const diagram = chord ? getChordDiagram(chord.tone, chord.chordType) : null;
 
+  // Ne prikaži komponente če ni akorda
+  if (!chord) {
+    return null;
+  }
+
   return (
     <Card className="w-full max-w-md mx-auto p-12 text-center">
       <div className="space-y-6">
-        {chord ? (
-          <>
-            <div className="space-y-2">
-              <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
-                {formatChordDisplay(chord.tone, chord.chordType).main}
-              </div>
-              <div className="text-lg text-muted-foreground" data-testid="text-string-number">
-                {formatChordDisplay(chord.tone, chord.chordType).string}. string
-              </div>
-            </div>
-            
-            {/* Prikaži diagram akorda če je vklopljen in diagram obstaja */}
-            {showChordDiagram && diagram && (
-              <div className={`pt-4 transition-all duration-300 ${isBlurred ? 'blur-md' : 'blur-0'}`} data-testid="container-chord-diagram">
-                <ChordDiagram diagram={diagram} chord={chord} />
-              </div>
-            )}
-            
-            {isPlaying && (
-              <div className="w-4 h-4 bg-green-500 rounded-full mx-auto animate-pulse" data-testid="indicator-playing" />
-            )}
-          </>
-        ) : (
-          <div className="text-2xl text-muted-foreground" data-testid="text-ready-message">
-            Ready to practice!
+        <div className="space-y-2">
+          <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
+            {formatChordDisplay(chord.tone, chord.chordType).main}
           </div>
+          <div className="text-lg text-muted-foreground" data-testid="text-string-number">
+            {formatChordDisplay(chord.tone, chord.chordType).string}. string
+          </div>
+        </div>
+        
+        {/* Prikaži diagram akorda če je vklopljen in diagram obstaja */}
+        {showChordDiagram && diagram && (
+          <div className={`pt-4 transition-all duration-300 ${isBlurred ? 'blur-md' : 'blur-0'}`} data-testid="container-chord-diagram">
+            <ChordDiagram diagram={diagram} chord={chord} />
+          </div>
+        )}
+        
+        {isPlaying && (
+          <div className="w-4 h-4 bg-green-500 rounded-full mx-auto animate-pulse" data-testid="indicator-playing" />
         )}
       </div>
     </Card>
