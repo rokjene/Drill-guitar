@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Mic, MicOff, AlertTriangle, Volume2, CheckCircle, Target } from "lucide-react";
+import { Mic, MicOff, AlertTriangle, Volume2, CheckCircle, Target, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMicrophone } from "@/hooks/useMicrophone";
 import type { DetectedNote } from "@/utils/chordDetection";
 import { compareChords } from "@/utils/chordDetection";
@@ -26,9 +27,13 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
     audioLevel,
     error,
     detectedChord,
+    availableDevices,
+    selectedDeviceId,
     startRecording,
     stopRecording,
-    requestPermission
+    requestPermission,
+    enumerateDevices,
+    selectDevice
   } = useMicrophone();
 
   // Calculate chord comparison
@@ -69,6 +74,13 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
     }
     prevDetectedRef.current = hasDetectedChord || false;
   }, [detectedChord, onChordDetected, disabled]);
+
+  // Load devices on mount if permission is granted
+  useEffect(() => {
+    if (hasPermission) {
+      enumerateDevices();
+    }
+  }, [hasPermission, enumerateDevices]);
 
   // Auto-start recording when practice begins and microphone mode is active
   useEffect(() => {
@@ -124,6 +136,35 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
           </Alert>
         )}
 
+        {/* Device Selection */}
+        {hasPermission && availableDevices.length > 1 && (
+          <div className="space-y-2">
+            <label className="text-sm font-medium" data-testid="label-device-selection">
+              Izberi mikrofon:
+            </label>
+            <Select
+              value={selectedDeviceId || undefined}
+              onValueChange={selectDevice}
+              disabled={isRecording}
+            >
+              <SelectTrigger data-testid="select-microphone-device">
+                <SelectValue placeholder="Izberi mikrofon" />
+              </SelectTrigger>
+              <SelectContent>
+                {availableDevices.map((device) => (
+                  <SelectItem 
+                    key={device.deviceId} 
+                    value={device.deviceId}
+                    data-testid={`option-device-${device.deviceId}`}
+                  >
+                    {device.label || `Mikrofon ${device.deviceId.slice(0, 8)}...`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
         {/* Recording Button */}
         <div className="flex justify-center">
           <Button
@@ -139,8 +180,8 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
           </Button>
         </div>
 
-        {/* Audio Level Indicator */}
-        {isRecording && (
+        {/* Audio Level Indicator - Show even when not in practice mode */}
+        {(isRecording || (hasPermission && !disabled)) && (
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground" data-testid="text-audio-level-label">
@@ -158,6 +199,11 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
               className="w-full" 
               data-testid="progress-audio-level"
             />
+            {!isRecording && (
+              <div className="text-xs text-muted-foreground text-center">
+                Pritisni "Začni snemanje" za začetek testiranja mikrofona
+              </div>
+            )}
           </div>
         )}
 
@@ -188,9 +234,21 @@ export default function MicrophoneControls({ onAudioData, disabled = false, targ
         </div>
 
         {/* Instructions */}
-        {!isRecording && hasPermission && (
+        {!isRecording && hasPermission && disabled && (
           <div className="text-sm text-muted-foreground text-center">
             Pritisni "Začni snemanje" in igraj kitaro. Aplikacija bo prepoznala akorde.
+          </div>
+        )}
+        
+        {/* Debug info for troubleshooting */}
+        {availableDevices.length > 0 && (
+          <div className="text-xs text-muted-foreground text-center">
+            Zaznanih {availableDevices.length} mikrofonov
+            {selectedDeviceId && (
+              <span className="block">
+                Izbran: {availableDevices.find(d => d.deviceId === selectedDeviceId)?.label || 'Unknown'}
+              </span>
+            )}
           </div>
         )}
 

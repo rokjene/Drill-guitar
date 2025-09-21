@@ -8,12 +8,16 @@ export interface MicrophoneState {
   audioLevel: number;
   error: string | null;
   detectedChord: ChordDetectionResult | null;
+  availableDevices: MediaDeviceInfo[];
+  selectedDeviceId: string | null;
 }
 
 export interface MicrophoneControls {
   startRecording: () => Promise<void>;
   stopRecording: () => void;
   requestPermission: () => Promise<boolean>;
+  enumerateDevices: () => Promise<void>;
+  selectDevice: (deviceId: string) => void;
 }
 
 export function useMicrophone(): MicrophoneState & MicrophoneControls {
@@ -23,6 +27,8 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
   const [audioLevel, setAudioLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [detectedChord, setDetectedChord] = useState<ChordDetectionResult | null>(null);
+  const [availableDevices, setAvailableDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
 
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -51,15 +57,44 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     }
   };
 
+  const enumerateDevices = useCallback(async () => {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const audioInputDevices = devices.filter(device => device.kind === 'audioinput');
+      setAvailableDevices(audioInputDevices);
+      console.log('Available microphones:', audioInputDevices);
+      
+      // If no device selected and devices available, select the first one
+      if (!selectedDeviceId && audioInputDevices.length > 0) {
+        setSelectedDeviceId(audioInputDevices[0].deviceId);
+      }
+    } catch (error) {
+      console.error('Error enumerating devices:', error);
+      setError('Cannot list audio devices');
+    }
+  }, [selectedDeviceId]);
+
+  const selectDevice = useCallback((deviceId: string) => {
+    setSelectedDeviceId(deviceId);
+    console.log('Selected microphone device:', deviceId);
+  }, []);
+
   const requestPermission = useCallback(async (): Promise<boolean> => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        audio: {
+      const audioConstraints: MediaStreamConstraints = {
+        audio: selectedDeviceId ? {
+          deviceId: { exact: selectedDeviceId },
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        } : {
           echoCancellation: false,
           noiseSuppression: false,
           autoGainControl: false
         }
-      });
+      };
+      
+      const stream = await navigator.mediaDevices.getUserMedia(audioConstraints);
       
       // Stop the stream immediately, we just needed to request permission
       stream.getTracks().forEach(track => track.stop());
@@ -67,15 +102,29 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       setHasPermission(true);
       setPermissionDenied(false);
       setError(null);
+      
+      // After permission, list available devices
+      await enumerateDevices();
+      
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error requesting microphone permission:', error);
       setHasPermission(false);
       setPermissionDenied(true);
-      setError('Microphone access denied');
+      
+      // More specific error messages
+      if (error.name === 'NotFoundError') {
+        setError('No microphone found. Please connect a microphone and try again.');
+      } else if (error.name === 'NotAllowedError') {
+        setError('Microphone access denied. Please allow microphone access in browser settings.');
+      } else if (error.name === 'NotReadableError') {
+        setError('Microphone is already in use by another application.');
+      } else {
+        setError(`Microphone error: ${error.message || 'Unknown error'}`);
+      }
       return false;
     }
-  }, []);
+  }, [selectedDeviceId, enumerateDevices]);
 
   const updateAudioLevel = useCallback(() => {
     if (!analyserRef.current || !dataArrayRef.current) return;
@@ -135,16 +184,30 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       }
 
       console.log('Starting recording - requesting microphone access...');
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        audio: {
+      
+      const audioConstraints: MediaStreamConstraints = {
+        audio: selectedDeviceId ? {
+          deviceId: { exact: selectedDeviceId },
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          sampleRate: 44100
+        } : {
           echoCancellation: false,
           noiseSuppression: false,
           autoGainControl: false,
           sampleRate: 44100
         }
-      });
+      };
       
-      console.log('Microphone stream acquired:', stream.getAudioTracks()[0]);
+      const stream = await navigator.mediaDevices.getUserMedia(audioConstraints);
+      
+      const audioTrack = stream.getAudioTracks()[0];
+      console.log('Microphone stream acquired:', {
+        label: audioTrack.label,
+        deviceId: audioTrack.getSettings().deviceId,
+        sampleRate: audioTrack.getSettings().sampleRate
+      });
 
       mediaStreamRef.current = stream;
 
@@ -181,12 +244,22 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
       setIsRecording(true);
       updateAudioLevel();
       
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error starting recording:', error);
-      setError('Failed to start microphone');
+      
+      // More specific error messages
+      if (error.name === 'NotFoundError') {
+        setError('Selected microphone not found. Please select a different microphone.');
+      } else if (error.name === 'NotAllowedError') {
+        setError('Microphone access denied. Please allow microphone access.');
+      } else if (error.name === 'NotReadableError') {
+        setError('Microphone is busy. Close other applications using the microphone.');
+      } else {
+        setError(`Failed to start microphone: ${error.message || 'Unknown error'}`);
+      }
       setIsRecording(false);
     }
-  }, [hasPermission, requestPermission, updateAudioLevel]);
+  }, [hasPermission, requestPermission, updateAudioLevel, selectedDeviceId]);
 
   const stopRecording = useCallback(() => {
     if (mediaStreamRef.current) {
@@ -225,8 +298,12 @@ export function useMicrophone(): MicrophoneState & MicrophoneControls {
     audioLevel,
     error,
     detectedChord,
+    availableDevices,
+    selectedDeviceId,
     startRecording,
     stopRecording,
-    requestPermission
+    requestPermission,
+    enumerateDevices,
+    selectDevice
   };
 }
