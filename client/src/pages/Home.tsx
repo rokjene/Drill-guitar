@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Guitar } from "lucide-react";
+import { Guitar, Music } from "lucide-react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import ChordDisplay from "@/components/ChordDisplay";
 import PracticeControls from "@/components/PracticeControls";
@@ -289,7 +290,15 @@ export default function Home() {
               </h1>
             </div>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-3">
+            <Link href="/tuner">
+              <Button variant="outline" size="sm" data-testid="button-nav-tuner">
+                <Music className="w-4 h-4 mr-2" />
+                Tuner
+              </Button>
+            </Link>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
