@@ -1,14 +1,26 @@
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { CHORD_TYPES, type ChordType } from "@shared/schema";
 
 interface ChordTypeFilterProps {
   selectedChordTypes: ChordType[];
   onToggleChordType: (chordType: ChordType) => void;
+  customEnabled: boolean;
+  customChords: string;
+  onToggleCustom: () => void;
+  onCustomChordsChange: (value: string) => void;
 }
 
-export default function ChordTypeFilter({ selectedChordTypes, onToggleChordType }: ChordTypeFilterProps) {
+export default function ChordTypeFilter({ 
+  selectedChordTypes, 
+  onToggleChordType,
+  customEnabled,
+  customChords,
+  onToggleCustom,
+  onCustomChordsChange
+}: ChordTypeFilterProps) {
   const getChordDescription = (chordType: ChordType) => {
     const descriptions: Record<ChordType, { label: string; location: string }> = {
       "dur (6)": { label: "Major", location: "on 6th string" },
@@ -89,9 +101,40 @@ export default function ChordTypeFilter({ selectedChordTypes, onToggleChordType 
           })}
         </div>
         
+        {/* Custom Chords Section */}
+        <div className="pt-4 border-t border-border">
+          <div className="flex items-center space-x-3 mb-3">
+            <Switch
+              id="custom-chords"
+              checked={customEnabled}
+              onCheckedChange={onToggleCustom}
+              data-testid="switch-custom-chords"
+            />
+            <Label htmlFor="custom-chords" className="cursor-pointer font-semibold">
+              Custom
+            </Label>
+          </div>
+          
+          {customEnabled && (
+            <div className="space-y-2">
+              <Label htmlFor="custom-chords-input" className="text-sm text-muted-foreground">
+                Enter chord names separated by commas or semicolons:
+              </Label>
+              <Input
+                id="custom-chords-input"
+                value={customChords}
+                onChange={(e) => onCustomChordsChange(e.target.value)}
+                placeholder="E7, G7, A7, Asus4, Dsus2..."
+                className="font-mono text-sm"
+                data-testid="input-custom-chords"
+              />
+            </div>
+          )}
+        </div>
+        
         <div className="text-sm text-muted-foreground">
           <span data-testid="text-selected-count">
-            {selectedChordTypes.length} of {CHORD_TYPES.length} chord types selected
+            {selectedChordTypes.length} barre chord types{customEnabled ? " + Custom chords" : ""} selected
           </span>
         </div>
       </div>

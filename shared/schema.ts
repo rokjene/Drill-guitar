@@ -17,7 +17,12 @@ export const CHORD_TYPES = [
 ] as const;
 
 // Funkcija za formatiranje akordu v kratko obliko
-export function formatChordDisplay(tone: Tone, chordType: ChordType): { main: string; string: string } {
+export function formatChordDisplay(chord: Chord): { main: string; string?: string } {
+  if (chord.type === 'custom') {
+    return { main: chord.name };
+  }
+  
+  const { tone, chordType } = chord;
   const stringNumber = chordType.includes("(5)") ? "5" : "6";
   
   let main = tone;
@@ -36,7 +41,13 @@ export function formatChordDisplay(tone: Tone, chordType: ChordType): { main: st
 }
 
 // Funkcija za izračun prijema akorda glede na ton
-export function getChordDiagram(tone: Tone, chordType: ChordType): ChordDiagram | null {
+export function getChordDiagram(chord: Chord): ChordDiagram | null {
+  // Custom chords don't have diagrams (return null)
+  if (chord.type === 'custom') {
+    return null;
+  }
+  
+  const { tone, chordType } = chord;
   const pattern = CHORD_PATTERNS[chordType];
   if (!pattern) return null;
   
@@ -70,9 +81,31 @@ export function getChordDiagram(tone: Tone, chordType: ChordType): ChordDiagram 
 export type Tone = typeof TONES[number];
 export type ChordType = typeof CHORD_TYPES[number];
 
-export interface Chord {
-  tone: Tone;
-  chordType: ChordType;
+// Union type for both barre and custom chords
+export type Chord = 
+  | { type: 'barre'; tone: Tone; chordType: ChordType }
+  | { type: 'custom'; name: string };
+
+// Helper to parse custom chord input string
+export function parseCustomChords(input: string): string[] {
+  // Split by comma or semicolon, trim whitespace, filter empty
+  return input
+    .split(/[,;]/)
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+}
+
+// Default custom chords
+export const DEFAULT_CUSTOM_CHORDS = "E7, G7, A7, Asus4, Asus2, Dsus2, D7, C7, G7, Esus4, Gsus2, Gsus4, Cmaj7, Am7, Em7, Bm7, Csus4/Fsus2, Dsus4";
+
+// Helper to create barre chord
+export function createBarreChord(tone: Tone, chordType: ChordType): Chord {
+  return { type: 'barre', tone, chordType };
+}
+
+// Helper to create custom chord
+export function createCustomChord(name: string): Chord {
+  return { type: 'custom', name };
 }
 
 // Chord diagram types
