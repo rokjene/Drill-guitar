@@ -9,8 +9,8 @@ interface ChordDiagramProps {
 export default function ChordDiagram({ diagram, chord, className = "" }: ChordDiagramProps) {
   const { frets, fingers, barrePosition } = diagram;
   
-  // Check if this is a 5th string chord
-  const isFifthStringChord = chord.chordType.includes("(5)");
+  // Check if this is a 5th string chord (only barre chords have this info)
+  const isFifthStringChord = chord.type === 'barre' && chord.chordType.includes("(5)");
   
   // Izračunaj višino grifa - upoštej tudi barre pozicijo
   const positiveFrets = frets.filter(f => f > 0);

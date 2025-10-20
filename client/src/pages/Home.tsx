@@ -9,7 +9,17 @@ import MicrophoneControls from "@/components/MicrophoneControls";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { TONES, CHORD_TYPES, type Chord, type ChordType, getChordDiagram } from "@shared/schema";
+import { 
+  TONES, 
+  CHORD_TYPES, 
+  type Chord, 
+  type ChordType, 
+  getChordDiagram,
+  createBarreChord,
+  createCustomChord,
+  parseCustomChords,
+  DEFAULT_CUSTOM_CHORDS
+} from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
@@ -24,6 +34,8 @@ export default function Home() {
   const [excludeHighFrets, setExcludeHighFrets] = useState(true);
   const [useMicrophoneMode, setUseMicrophoneMode] = useState(true);
   const [showNextButton, setShowNextButton] = useState(false);
+  const [customEnabled, setCustomEnabled] = useState(false);
+  const [customChords, setCustomChords] = useState(DEFAULT_CUSTOM_CHORDS);
   const lastChordAdvanceTimeRef = useRef(0);
   const nextButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -59,42 +71,52 @@ export default function Home() {
     }
   }, [chordTimestamps, useMicrophoneMode]);
 
-  // Generate random chord from selected types
+  // Generate random chord from selected types (barre + custom)
   const generateRandomChord = useCallback((): Chord => {
-    let attempts = 0;
-    const maxAttempts = 100; // Prevent infinite loop
+    // Build pool of available chords
+    const availableChords: Chord[] = [];
     
-    while (attempts < maxAttempts) {
-      const randomTone = TONES[Math.floor(Math.random() * TONES.length)];
-      const randomChordType = selectedChordTypes[Math.floor(Math.random() * selectedChordTypes.length)];
-      const chord = { tone: randomTone, chordType: randomChordType };
-      
-      // If excludeHighFrets is disabled, return any chord
-      if (!excludeHighFrets) {
-        return chord;
-      }
-      
-      // Check if chord is beyond 9th fret
-      const diagram = getChordDiagram(chord.tone, chord.chordType);
-      if (diagram) {
-        const maxFret = Math.max(...diagram.frets.filter(f => f > 0));
-        const barreMax = diagram.barrePosition || 0;
-        const highestFret = Math.max(maxFret, barreMax);
+    // Add barre chords
+    for (const chordType of selectedChordTypes) {
+      for (const tone of TONES) {
+        const chord = createBarreChord(tone, chordType);
         
-        // If chord is below 9th fret, return it
-        if (highestFret < 9) {
-          return chord;
+        // If excludeHighFrets is enabled, check fret position
+        if (excludeHighFrets) {
+          const diagram = getChordDiagram(chord);
+          if (diagram) {
+            const maxFret = Math.max(...diagram.frets.filter(f => f > 0));
+            const barreMax = diagram.barrePosition || 0;
+            const highestFret = Math.max(maxFret, barreMax);
+            
+            // Only include if below 9th fret
+            if (highestFret < 9) {
+              availableChords.push(chord);
+            }
+          }
+        } else {
+          availableChords.push(chord);
         }
       }
-      
-      attempts++;
     }
     
-    // Fallback: return any chord if we can't find a suitable one
-    const randomTone = TONES[Math.floor(Math.random() * TONES.length)];
-    const randomChordType = selectedChordTypes[Math.floor(Math.random() * selectedChordTypes.length)];
-    return { tone: randomTone, chordType: randomChordType };
-  }, [selectedChordTypes, excludeHighFrets]);
+    // Add custom chords if enabled
+    if (customEnabled) {
+      const parsedCustomChords = parseCustomChords(customChords);
+      for (const chordName of parsedCustomChords) {
+        availableChords.push(createCustomChord(chordName));
+      }
+    }
+    
+    // Select random chord from pool
+    if (availableChords.length === 0) {
+      // Fallback: return a simple C major if no chords available
+      return createBarreChord("C", "dur (6)");
+    }
+    
+    const randomIndex = Math.floor(Math.random() * availableChords.length);
+    return availableChords[randomIndex];
+  }, [selectedChordTypes, excludeHighFrets, customEnabled, customChords]);
 
 
   // Function to advance to next chord (used by both timer and microphone mode)
@@ -409,6 +431,10 @@ export default function Home() {
             <ChordTypeFilter
               selectedChordTypes={selectedChordTypes}
               onToggleChordType={handleToggleChordType}
+              customEnabled={customEnabled}
+              customChords={customChords}
+              onToggleCustom={() => setCustomEnabled(prev => !prev)}
+              onCustomChordsChange={setCustomChords}
             />
           </div>
         </div>

@@ -47,7 +47,7 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
   };
 
   // Izračunaj diagram za trenutni akord
-  const diagram = chord ? getChordDiagram(chord.tone, chord.chordType) : null;
+  const diagram = chord ? getChordDiagram(chord) : null;
 
   // Ne prikaži komponente če ni akorda
   if (!chord) {
@@ -59,11 +59,13 @@ export default function ChordDisplay({ chord, isPlaying, showChordDiagram = fals
       <div className="space-y-6">
         <div className="space-y-2">
           <div className="text-6xl font-display font-bold text-primary" data-testid="text-current-chord">
-            {formatChordDisplay(chord.tone, chord.chordType).main}
+            {formatChordDisplay(chord).main}
           </div>
-          <div className="text-lg text-muted-foreground" data-testid="text-string-number">
-            {formatChordDisplay(chord.tone, chord.chordType).string}. string
-          </div>
+          {formatChordDisplay(chord).string && (
+            <div className="text-lg text-muted-foreground" data-testid="text-string-number">
+              {formatChordDisplay(chord).string}. string
+            </div>
+          )}
         </div>
         
         {/* Prikaži diagram akorda če je vklopljen in diagram obstaja */}
