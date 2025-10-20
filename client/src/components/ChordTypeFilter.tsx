@@ -102,7 +102,7 @@ export default function ChordTypeFilter({
         </div>
         
         {/* Custom Chords Section */}
-        <div className="pt-4 border-t border-border">
+        <div className="pt-4 border-t-2 border-border">
           <div className="flex items-center space-x-3 mb-3">
             <Switch
               id="custom-chords"
@@ -110,8 +110,8 @@ export default function ChordTypeFilter({
               onCheckedChange={onToggleCustom}
               data-testid="switch-custom-chords"
             />
-            <Label htmlFor="custom-chords" className="cursor-pointer font-semibold">
-              Custom
+            <Label htmlFor="custom-chords" className="cursor-pointer font-semibold text-lg">
+              Custom Chords
             </Label>
           </div>
           
