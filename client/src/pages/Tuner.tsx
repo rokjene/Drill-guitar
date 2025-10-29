@@ -28,12 +28,8 @@ export default function Tuner() {
       setDetectedString(result.string);
       setCentsOff(result.centsOff);
       setInTune(result.inTune);
-    } else {
-      setCurrentFrequency(null);
-      setDetectedString(null);
-      setCentsOff(0);
-      setInTune(false);
     }
+    // Don't reset detected note when no signal - keep showing last detected note
 
     animationFrameRef.current = requestAnimationFrame(detectPitchLoop);
   };
