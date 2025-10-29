@@ -1,0 +1,46 @@
+<svg width="120" height="140" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="120" height="140" fill="white"/>
+  
+  <!-- Strings (6 vertical lines) -->
+  <line x1="20" y1="20" x2="20" y2="120" stroke="black" stroke-width="1.5"/>
+  <line x1="40" y1="20" x2="40" y2="120" stroke="black" stroke-width="1.5"/>
+  <line x1="60" y1="20" x2="60" y2="120" stroke="black" stroke-width="1.5"/>
+  <line x1="80" y1="20" x2="80" y2="120" stroke="black" stroke-width="1.5"/>
+  <line x1="100" y1="20" x2="100" y2="120" stroke="black" stroke-width="1.5"/>
+  <line x1="120" y1="20" x2="120" y2="120" stroke="black" stroke-width="1.5"/>
+  
+  <!-- Frets (5 horizontal lines) -->
+  <line x1="20" y1="20" x2="120" y2="20" stroke="black" stroke-width="3"/>
+  <line x1="20" y1="45" x2="120" y2="45" stroke="black" stroke-width="1.5"/>
+  <line x1="20" y1="70" x2="120" y2="70" stroke="black" stroke-width="1.5"/>
+  <line x1="20" y1="95" x2="120" y2="95" stroke="black" stroke-width="1.5"/>
+  <line x1="20" y1="120" x2="120" y2="120" stroke="black" stroke-width="1.5"/>
+  
+  <!-- Fret marker -->
+  <text x="10" y="35" text-anchor="middle" font-size="12" fill="black">1</text>
+  
+  <!-- Barre at fret 1 (thick rounded rectangle) -->
+  <rect x="20" y="29.5" width="100" height="6" rx="3" fill="black" opacity="0.7"/>
+  
+  <!-- Finger positions as filled circles with white numbers -->
+  <!-- String 2 (A), fret 3 - finger 3 -->
+  <circle cx="40" cy="82.5" r="10" fill="black"/>
+  <text x="40" y="86" text-anchor="middle" font-size="14" font-weight="bold" fill="white">3</text>
+  
+  <!-- String 3 (D), fret 3 - finger 4 -->
+  <circle cx="60" cy="82.5" r="10" fill="black"/>
+  <text x="60" y="86" text-anchor="middle" font-size="14" font-weight="bold" fill="white">4</text>
+  
+  <!-- String 4 (G), fret 2 - finger 2 -->
+  <circle cx="80" cy="57.5" r="10" fill="black"/>
+  <text x="80" y="61" text-anchor="middle" font-size="14" font-weight="bold" fill="white">2</text>
+  
+  <!-- String names at bottom -->
+  <text x="20" y="135" text-anchor="middle" font-size="10" fill="gray">E</text>
+  <text x="40" y="135" text-anchor="middle" font-size="10" fill="gray">A</text>
+  <text x="60" y="135" text-anchor="middle" font-size="10" fill="gray">D</text>
+  <text x="80" y="135" text-anchor="middle" font-size="10" fill="gray">G</text>
+  <text x="100" y="135" text-anchor="middle" font-size="10" fill="gray">B</text>
+  <text x="120" y="135" text-anchor="middle" font-size="10" fill="gray">E</text>
+</svg>

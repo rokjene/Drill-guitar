@@ -22,7 +22,6 @@ import {
   DEFAULT_CUSTOM_CHORDS
 } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
-import appIcon from "@assets/generated_images/F_major_chord_diagram_887fe1fc.png";
 
 export default function Home() {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -304,7 +303,7 @@ export default function Home() {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-primary rounded-lg">
-              <img src={appIcon} alt="F chord" className="w-6 h-6 object-contain" />
+              <img src="/app-icon.svg" alt="F chord" className="w-6 h-6 object-contain" />
             </div>
             <div>
               <h1 className="text-xl font-display font-bold" data-testid="text-app-title">
