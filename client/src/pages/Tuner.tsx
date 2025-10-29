@@ -16,6 +16,9 @@ export default function Tuner() {
   
   const pitchDetectorRef = useRef<PitchDetector | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const lastDetectedNoteRef = useRef<string | null>(null);
+  const noteStabilityCountRef = useRef<number>(0);
+  const STABILITY_THRESHOLD = 6; // Require 6 consecutive detections of same note
 
   const detectPitchLoop = () => {
     if (!pitchDetectorRef.current || !isActive) return;
@@ -23,11 +26,25 @@ export default function Tuner() {
     const frequency = pitchDetectorRef.current.detectPitch();
     
     if (frequency && frequency > 0) {
-      setCurrentFrequency(frequency);
       const result = findClosestString(frequency);
-      setDetectedString(result.string);
-      setCentsOff(result.centsOff);
-      setInTune(result.inTune);
+      
+      // Check if this is the same note as before
+      if (lastDetectedNoteRef.current === result.string.note) {
+        // Same note - increment stability counter
+        noteStabilityCountRef.current++;
+        
+        // Update display only if note is stable enough
+        if (noteStabilityCountRef.current >= STABILITY_THRESHOLD) {
+          setCurrentFrequency(frequency);
+          setDetectedString(result.string);
+          setCentsOff(result.centsOff);
+          setInTune(result.inTune);
+        }
+      } else {
+        // Different note detected - reset stability counter
+        lastDetectedNoteRef.current = result.string.note;
+        noteStabilityCountRef.current = 1;
+      }
     }
     // Don't reset detected note when no signal - keep showing last detected note
 
@@ -60,6 +77,8 @@ export default function Tuner() {
     setDetectedString(null);
     setCentsOff(0);
     setInTune(false);
+    lastDetectedNoteRef.current = null;
+    noteStabilityCountRef.current = 0;
   };
 
   useEffect(() => {
@@ -184,23 +203,21 @@ export default function Tuner() {
                     </div>
 
                     {/* Cents Display */}
-                    <div className="text-center">
+                    <div className="text-center space-y-1">
+                      <div 
+                        className="text-xl font-semibold"
+                        style={{ color: inTune ? '#22c55e' : (centsOff < 0 ? '#f59e0b' : '#ef4444') }}
+                        data-testid="text-cents-off"
+                      >
+                        {centsOff > 0 ? '+' : ''}{centsOff} cents
+                      </div>
                       {inTune ? (
-                        <div className="text-2xl font-bold text-green-600 dark:text-green-400" data-testid="text-in-tune">
+                        <div className="text-sm text-green-600 dark:text-green-400" data-testid="text-in-tune">
                           ✓ In Tune
                         </div>
                       ) : (
-                        <div className="space-y-1">
-                          <div 
-                            className="text-xl font-semibold"
-                            style={{ color: centsOff < 0 ? '#f59e0b' : '#ef4444' }}
-                            data-testid="text-cents-off"
-                          >
-                            {centsOff > 0 ? '+' : ''}{centsOff} cents
-                          </div>
-                          <div className="text-sm text-muted-foreground" data-testid="text-tuning-direction">
-                            {centsOff < 0 ? 'Tune up ↑' : 'Tune down ↓'}
-                          </div>
+                        <div className="text-sm text-muted-foreground" data-testid="text-tuning-direction">
+                          {centsOff < 0 ? 'Tune up ↑' : 'Tune down ↓'}
                         </div>
                       )}
                     </div>
