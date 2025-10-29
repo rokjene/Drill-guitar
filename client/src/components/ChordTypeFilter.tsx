@@ -23,16 +23,16 @@ export default function ChordTypeFilter({
 }: ChordTypeFilterProps) {
   const getChordDescription = (chordType: ChordType) => {
     const descriptions: Record<ChordType, { label: string; location: string }> = {
-      "dur (6)": { label: "Major", location: "on 6th string" },
-      "mol (6)": { label: "Minor", location: "on 6th string" }, 
-      "dur (5)": { label: "Major", location: "on 5th string" },
-      "mol (5)": { label: "Minor", location: "on 5th string" },
-      "7dur (6)": { label: "7", location: "on 6th string" },
-      "7mol (6)": { label: "m7", location: "on 6th string" },
-      "7maj (6)": { label: "7maj", location: "on 6th string" },
-      "7dur (5)": { label: "7", location: "on 5th string" },
-      "7mol (5)": { label: "m7", location: "on 5th string" },
-      "7maj (5)": { label: "7maj", location: "on 5th string" }
+      "dur (6)": { label: "Major", location: "Barre on 6th string" },
+      "mol (6)": { label: "Minor", location: "Barre on 6th string" }, 
+      "dur (5)": { label: "Major", location: "Barre on 5th string" },
+      "mol (5)": { label: "Minor", location: "Barre on 5th string" },
+      "7dur (6)": { label: "7", location: "Barre on 6th string" },
+      "7mol (6)": { label: "m7", location: "Barre on 6th string" },
+      "7maj (6)": { label: "7maj", location: "Barre on 6th string" },
+      "7dur (5)": { label: "7", location: "Barre on 5th string" },
+      "7mol (5)": { label: "m7", location: "Barre on 5th string" },
+      "7maj (5)": { label: "7maj", location: "Barre on 5th string" }
     };
     return descriptions[chordType];
   };
@@ -74,35 +74,8 @@ export default function ChordTypeFilter({
           </button>
         </div>
         
-        <div className="space-y-3">
-          {CHORD_TYPES.map((chordType) => {
-            const isSelected = selectedChordTypes.includes(chordType);
-            const isDisabled = isSelected && selectedChordTypes.length === 1; // Can't deselect the last one
-            
-            const description = getChordDescription(chordType);
-            
-            return (
-              <div key={chordType} className="flex items-center space-x-3">
-                <Switch
-                  id={chordType}
-                  checked={isSelected}
-                  onCheckedChange={() => !isDisabled && onToggleChordType(chordType)}
-                  disabled={isDisabled}
-                  data-testid={`switch-chord-${chordType.replace(/[^a-zA-Z0-9]/g, '-')}`}
-                />
-                <Label htmlFor={chordType} className="flex-1 cursor-pointer">
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg font-semibold">{description.label}</span>
-                    <span className="text-sm text-muted-foreground">{description.location}</span>
-                  </div>
-                </Label>
-              </div>
-            );
-          })}
-        </div>
-        
-        {/* Custom Chords Section */}
-        <div className="pt-4 border-t-2 border-border">
+        {/* Custom Chords Section - moved to top */}
+        <div className="pb-4 border-b-2 border-border">
           <div className="flex items-center space-x-3 mb-3">
             <Switch
               id="custom-chords"
@@ -130,6 +103,33 @@ export default function ChordTypeFilter({
               />
             </div>
           )}
+        </div>
+        
+        <div className="space-y-3">
+          {CHORD_TYPES.map((chordType) => {
+            const isSelected = selectedChordTypes.includes(chordType);
+            const isDisabled = isSelected && selectedChordTypes.length === 1 && !customEnabled; // Can't deselect the last one if custom is off
+            
+            const description = getChordDescription(chordType);
+            
+            return (
+              <div key={chordType} className="flex items-center space-x-3">
+                <Switch
+                  id={chordType}
+                  checked={isSelected}
+                  onCheckedChange={() => !isDisabled && onToggleChordType(chordType)}
+                  disabled={isDisabled}
+                  data-testid={`switch-chord-${chordType.replace(/[^a-zA-Z0-9]/g, '-')}`}
+                />
+                <Label htmlFor={chordType} className="flex-1 cursor-pointer">
+                  <div className="flex items-center gap-3">
+                    <span className="text-lg font-semibold">{description.label}</span>
+                    <span className="text-sm text-muted-foreground">{description.location}</span>
+                  </div>
+                </Label>
+              </div>
+            );
+          })}
         </div>
         
         <div className="text-sm text-muted-foreground">

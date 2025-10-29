@@ -27,7 +27,7 @@ export default function Home() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentChord, setCurrentChord] = useState<Chord | null>(null);
   const [intervalSeconds, setIntervalSeconds] = useState(5);
-  const [selectedChordTypes, setSelectedChordTypes] = useState<ChordType[]>([...CHORD_TYPES]);
+  const [selectedChordTypes, setSelectedChordTypes] = useState<ChordType[]>([]);
   const [chordsPlayed, setChordsPlayed] = useState<Chord[]>([]);
   const [chordTimestamps, setChordTimestamps] = useState<Date[]>([]);
   const [chordsPerMinute, setChordsPerMinute] = useState<number | null>(null);
@@ -35,7 +35,7 @@ export default function Home() {
   const [excludeHighFrets, setExcludeHighFrets] = useState(true);
   const [useMicrophoneMode, setUseMicrophoneMode] = useState(true);
   const [showNextButton, setShowNextButton] = useState(false);
-  const [customEnabled, setCustomEnabled] = useState(false);
+  const [customEnabled, setCustomEnabled] = useState(true);
   const [customChords, setCustomChords] = useState(DEFAULT_CUSTOM_CHORDS);
   const lastChordAdvanceTimeRef = useRef(0);
   const nextButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -430,7 +430,7 @@ export default function Home() {
                       data-testid="checkbox-exclude-high-frets"
                     />
                     <Label htmlFor="exclude-high-frets" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      Don't show chords from 9th fret onwards
+                      Don't show Barre chords from 9th fret onwards
                     </Label>
                   </div>
                 </div>
