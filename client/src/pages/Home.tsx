@@ -161,7 +161,12 @@ export default function Home() {
 
   // Initialize first chord when starting practice (for both modes)
   useEffect(() => {
-    if (isPlaying && selectedChordTypes.length > 0 && !currentChord) {
+    // Check if we have any chords available (barre or custom)
+    const hasBarreChords = selectedChordTypes.length > 0;
+    const hasCustomChords = customEnabled && parseCustomChords(customChords).length > 0;
+    const hasAnyChords = hasBarreChords || hasCustomChords;
+    
+    if (isPlaying && hasAnyChords && !currentChord) {
       const firstChord = generateRandomChord();
       const firstTime = new Date();
       setCurrentChord(firstChord);
@@ -181,13 +186,18 @@ export default function Home() {
         }, 10000);
       }
     }
-  }, [isPlaying, selectedChordTypes.length, currentChord, generateRandomChord, useMicrophoneMode]);
+  }, [isPlaying, selectedChordTypes.length, customEnabled, customChords, currentChord, generateRandomChord, useMicrophoneMode]);
 
   // Timer for chord changes - samo v intervalnem načinu
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
-    if (isPlaying && selectedChordTypes.length > 0 && !useMicrophoneMode && currentChord) {
+    // Check if we have any chords available
+    const hasBarreChords = selectedChordTypes.length > 0;
+    const hasCustomChords = customEnabled && parseCustomChords(customChords).length > 0;
+    const hasAnyChords = hasBarreChords || hasCustomChords;
+    
+    if (isPlaying && hasAnyChords && !useMicrophoneMode && currentChord) {
       // Nastavi interval za nadaljnje menjave
       interval = setInterval(() => {
         advanceToNextChord();
@@ -199,7 +209,7 @@ export default function Home() {
         clearInterval(interval);
       }
     };
-  }, [isPlaying, intervalSeconds, useMicrophoneMode, currentChord]);
+  }, [isPlaying, intervalSeconds, useMicrophoneMode, currentChord, selectedChordTypes.length, customEnabled, customChords, advanceToNextChord]);
   
   // Handle microphone mode enable/disable and timer cleanup
   useEffect(() => {

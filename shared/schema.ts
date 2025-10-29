@@ -88,10 +88,10 @@ export type Chord =
 
 // Helper to parse custom chord input string
 export function parseCustomChords(input: string): string[] {
-  // Split by comma or semicolon, trim whitespace, filter empty
+  // Split by comma or semicolon, remove ALL whitespace, filter empty
   return input
     .split(/[,;]/)
-    .map(s => s.trim())
+    .map(s => s.replace(/\s+/g, '')) // Remove all whitespace
     .filter(s => s.length > 0);
 }
 
