@@ -36,7 +36,11 @@ export default function Home() {
   const [useMicrophoneMode, setUseMicrophoneMode] = useState(true);
   const [showNextButton, setShowNextButton] = useState(false);
   const [customEnabled, setCustomEnabled] = useState(true);
-  const [customChords, setCustomChords] = useState(DEFAULT_CUSTOM_CHORDS);
+  const [customChords, setCustomChords] = useState(() => {
+    // Load custom chords from localStorage on mount
+    const saved = localStorage.getItem("guitarChordsCustomChords");
+    return saved || DEFAULT_CUSTOM_CHORDS;
+  });
   const lastChordAdvanceTimeRef = useRef(0);
   const nextButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -255,6 +259,11 @@ export default function Home() {
         variant: "destructive"
       });
       return;
+    }
+    
+    // Save custom chords to localStorage when starting practice
+    if (customEnabled && customChords.trim()) {
+      localStorage.setItem("guitarChordsCustomChords", customChords);
     }
     
     setIsPlaying(true);
