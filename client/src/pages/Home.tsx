@@ -302,7 +302,7 @@ export default function Home() {
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="bg-primary rounded-lg w-10 h-10 flex items-center justify-center p-1">
+            <div className="w-10 h-10 flex items-center justify-center">
               <img src="/app-icon.svg" alt="F chord" className="w-full h-full object-contain" />
             </div>
             <div>
@@ -475,10 +475,10 @@ export default function Home() {
           <div className="max-w-2xl mx-auto p-6 bg-muted rounded-lg">
             <h3 className="font-semibold mb-2">How to Practice</h3>
             <p className="text-sm text-muted-foreground">
-              NOVO: Start the practice session and play each chord as it appears. 
+              Start the practice session and play each chord as it appears. 
               In interval mode, chords change automatically at set intervals. 
               In microphone mode, chords advance when the app detects any sound above the sensitivity threshold. 
-              Adjust settings to match your skill level and select which chord types to practice.
+              Adjust sensitivity to your Guitar volume and select which chord types to practice.
             </p>
           </div>
         </div>
