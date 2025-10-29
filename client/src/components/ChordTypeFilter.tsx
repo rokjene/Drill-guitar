@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { CHORD_TYPES, type ChordType } from "@shared/schema";
+import { CHORD_TYPES, type ChordType, parseCustomChords } from "@shared/schema";
 
 interface ChordTypeFilterProps {
   selectedChordTypes: ChordType[];
@@ -108,7 +108,12 @@ export default function ChordTypeFilter({
         <div className="space-y-3">
           {CHORD_TYPES.map((chordType) => {
             const isSelected = selectedChordTypes.includes(chordType);
-            const isDisabled = isSelected && selectedChordTypes.length === 1 && !customEnabled; // Can't deselect the last one if custom is off
+            
+            // Check if there are actual custom chords available
+            const hasCustomChords = customEnabled && parseCustomChords(customChords).length > 0;
+            
+            // Can't deselect the last barre chord unless we have custom chords
+            const isDisabled = isSelected && selectedChordTypes.length === 1 && !hasCustomChords;
             
             const description = getChordDescription(chordType);
             
