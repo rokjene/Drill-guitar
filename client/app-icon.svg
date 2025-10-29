@@ -14,9 +14,6 @@
   <line x1="10" y1="100" x2="135" y2="100" stroke="black" stroke-width="2.5"/>
   <line x1="10" y1="130" x2="135" y2="130" stroke="black" stroke-width="2.5"/>
   
-  <!-- Fret marker -->
-  <text x="2" y="28" text-anchor="middle" font-size="14" fill="black" font-weight="bold">1</text>
-  
   <!-- Barre at fret 1 (thick rounded rectangle) -->
   <rect x="10" y="21" width="125" height="8" rx="4" fill="black" opacity="0.7"/>
   
