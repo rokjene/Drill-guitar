@@ -302,8 +302,8 @@ export default function Home() {
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="p-2 bg-primary rounded-lg">
-              <img src="/app-icon.svg" alt="F chord" className="w-6 h-6 object-contain" />
+            <div className="bg-primary rounded-lg w-10 h-10 flex items-center justify-center p-1">
+              <img src="/app-icon.svg" alt="F chord" className="w-full h-full object-contain" />
             </div>
             <div>
               <h1 className="text-xl font-display font-bold" data-testid="text-app-title">

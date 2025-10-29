@@ -1,46 +1,45 @@
-<svg width="120" height="140" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
-  <!-- Background -->
-  <rect width="120" height="140" fill="white"/>
+<svg width="140" height="160" viewBox="0 0 140 160" xmlns="http://www.w3.org/2000/svg">
+  <!-- Transparent background -->
   
   <!-- Strings (6 vertical lines) -->
-  <line x1="20" y1="20" x2="20" y2="120" stroke="black" stroke-width="1.5"/>
-  <line x1="40" y1="20" x2="40" y2="120" stroke="black" stroke-width="1.5"/>
-  <line x1="60" y1="20" x2="60" y2="120" stroke="black" stroke-width="1.5"/>
-  <line x1="80" y1="20" x2="80" y2="120" stroke="black" stroke-width="1.5"/>
-  <line x1="100" y1="20" x2="100" y2="120" stroke="black" stroke-width="1.5"/>
-  <line x1="120" y1="20" x2="120" y2="120" stroke="black" stroke-width="1.5"/>
+  <line x1="10" y1="10" x2="10" y2="130" stroke="white" stroke-width="2.5"/>
+  <line x1="35" y1="10" x2="35" y2="130" stroke="white" stroke-width="2.5"/>
+  <line x1="60" y1="10" x2="60" y2="130" stroke="white" stroke-width="2.5"/>
+  <line x1="85" y1="10" x2="85" y2="130" stroke="white" stroke-width="2.5"/>
+  <line x1="110" y1="10" x2="110" y2="130" stroke="white" stroke-width="2.5"/>
+  <line x1="135" y1="10" x2="135" y2="130" stroke="white" stroke-width="2.5"/>
   
   <!-- Frets (5 horizontal lines) -->
-  <line x1="20" y1="20" x2="120" y2="20" stroke="black" stroke-width="3"/>
-  <line x1="20" y1="45" x2="120" y2="45" stroke="black" stroke-width="1.5"/>
-  <line x1="20" y1="70" x2="120" y2="70" stroke="black" stroke-width="1.5"/>
-  <line x1="20" y1="95" x2="120" y2="95" stroke="black" stroke-width="1.5"/>
-  <line x1="20" y1="120" x2="120" y2="120" stroke="black" stroke-width="1.5"/>
+  <line x1="10" y1="10" x2="135" y2="10" stroke="white" stroke-width="4"/>
+  <line x1="10" y1="40" x2="135" y2="40" stroke="white" stroke-width="2.5"/>
+  <line x1="10" y1="70" x2="135" y2="70" stroke="white" stroke-width="2.5"/>
+  <line x1="10" y1="100" x2="135" y2="100" stroke="white" stroke-width="2.5"/>
+  <line x1="10" y1="130" x2="135" y2="130" stroke="white" stroke-width="2.5"/>
   
   <!-- Fret marker -->
-  <text x="10" y="35" text-anchor="middle" font-size="12" fill="black">1</text>
+  <text x="2" y="28" text-anchor="middle" font-size="14" fill="white" font-weight="bold">1</text>
   
   <!-- Barre at fret 1 (thick rounded rectangle) -->
-  <rect x="20" y="29.5" width="100" height="6" rx="3" fill="black" opacity="0.7"/>
+  <rect x="10" y="21" width="125" height="8" rx="4" fill="white" opacity="0.8"/>
   
-  <!-- Finger positions as filled circles with white numbers -->
+  <!-- Finger positions as filled circles with numbers -->
   <!-- String 2 (A), fret 3 - finger 3 -->
-  <circle cx="40" cy="82.5" r="10" fill="black"/>
-  <text x="40" y="86" text-anchor="middle" font-size="14" font-weight="bold" fill="white">3</text>
+  <circle cx="35" cy="85" r="12" fill="white"/>
+  <text x="35" y="90" text-anchor="middle" font-size="16" font-weight="bold" fill="black">3</text>
   
   <!-- String 3 (D), fret 3 - finger 4 -->
-  <circle cx="60" cy="82.5" r="10" fill="black"/>
-  <text x="60" y="86" text-anchor="middle" font-size="14" font-weight="bold" fill="white">4</text>
+  <circle cx="60" cy="85" r="12" fill="white"/>
+  <text x="60" y="90" text-anchor="middle" font-size="16" font-weight="bold" fill="black">4</text>
   
   <!-- String 4 (G), fret 2 - finger 2 -->
-  <circle cx="80" cy="57.5" r="10" fill="black"/>
-  <text x="80" y="61" text-anchor="middle" font-size="14" font-weight="bold" fill="white">2</text>
+  <circle cx="85" cy="55" r="12" fill="white"/>
+  <text x="85" y="60" text-anchor="middle" font-size="16" font-weight="bold" fill="black">2</text>
   
   <!-- String names at bottom -->
-  <text x="20" y="135" text-anchor="middle" font-size="10" fill="gray">E</text>
-  <text x="40" y="135" text-anchor="middle" font-size="10" fill="gray">A</text>
-  <text x="60" y="135" text-anchor="middle" font-size="10" fill="gray">D</text>
-  <text x="80" y="135" text-anchor="middle" font-size="10" fill="gray">G</text>
-  <text x="100" y="135" text-anchor="middle" font-size="10" fill="gray">B</text>
-  <text x="120" y="135" text-anchor="middle" font-size="10" fill="gray">E</text>
+  <text x="10" y="150" text-anchor="middle" font-size="12" fill="white" opacity="0.7">E</text>
+  <text x="35" y="150" text-anchor="middle" font-size="12" fill="white" opacity="0.7">A</text>
+  <text x="60" y="150" text-anchor="middle" font-size="12" fill="white" opacity="0.7">D</text>
+  <text x="85" y="150" text-anchor="middle" font-size="12" fill="white" opacity="0.7">G</text>
+  <text x="110" y="150" text-anchor="middle" font-size="12" fill="white" opacity="0.7">B</text>
+  <text x="135" y="150" text-anchor="middle" font-size="12" fill="white" opacity="0.7">E</text>
 </svg>
