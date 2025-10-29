@@ -234,6 +234,19 @@ export default function Home() {
   }, []);
 
   const handlePlay = () => {
+    // Check if there are any chords selected
+    const hasBarreChords = selectedChordTypes.length > 0;
+    const hasCustomChords = customEnabled && parseCustomChords(customChords).length > 0;
+    
+    if (!hasBarreChords && !hasCustomChords) {
+      toast({
+        title: "No chords selected",
+        description: "Please select which chords you want to practice.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     setIsPlaying(true);
   };
 
@@ -266,8 +279,6 @@ export default function Home() {
   const handleToggleChordType = (chordType: ChordType) => {
     setSelectedChordTypes(prev => {
       if (prev.includes(chordType)) {
-        // Don't allow removing the last chord type
-        if (prev.length === 1) return prev;
         return prev.filter(type => type !== chordType);
       } else {
         return [...prev, chordType];

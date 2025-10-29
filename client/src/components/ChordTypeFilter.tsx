@@ -108,13 +108,6 @@ export default function ChordTypeFilter({
         <div className="space-y-3">
           {CHORD_TYPES.map((chordType) => {
             const isSelected = selectedChordTypes.includes(chordType);
-            
-            // Check if there are actual custom chords available
-            const hasCustomChords = customEnabled && parseCustomChords(customChords).length > 0;
-            
-            // Can't deselect the last barre chord unless we have custom chords
-            const isDisabled = isSelected && selectedChordTypes.length === 1 && !hasCustomChords;
-            
             const description = getChordDescription(chordType);
             
             return (
@@ -123,7 +116,6 @@ export default function ChordTypeFilter({
                   id={chordType}
                   checked={isSelected}
                   onCheckedChange={() => onToggleChordType(chordType)}
-                  disabled={isDisabled}
                   data-testid={`switch-chord-${chordType.replace(/[^a-zA-Z0-9]/g, '-')}`}
                 />
                 <Label htmlFor={chordType} className="flex-1 cursor-pointer">
