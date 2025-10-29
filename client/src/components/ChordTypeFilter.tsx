@@ -122,7 +122,7 @@ export default function ChordTypeFilter({
                 <Switch
                   id={chordType}
                   checked={isSelected}
-                  onCheckedChange={() => !isDisabled && onToggleChordType(chordType)}
+                  onCheckedChange={() => onToggleChordType(chordType)}
                   disabled={isDisabled}
                   data-testid={`switch-chord-${chordType.replace(/[^a-zA-Z0-9]/g, '-')}`}
                 />
