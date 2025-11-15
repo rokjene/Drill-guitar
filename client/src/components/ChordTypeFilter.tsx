@@ -147,7 +147,7 @@ export default function ChordTypeFilter({
             </Label>
           </div>
           <p className="text-sm text-muted-foreground mt-2">
-            Tone A-G# on 1-6 string
+            Note A-G# on 1-6 string
           </p>
         </div>
       </div>
