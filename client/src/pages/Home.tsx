@@ -18,6 +18,7 @@ import {
   getChordDiagram,
   createBarreChord,
   createCustomChord,
+  createNoteSearch,
   parseCustomChords,
   DEFAULT_CUSTOM_CHORDS
 } from "@shared/schema";
@@ -41,6 +42,7 @@ export default function Home() {
     const saved = localStorage.getItem("guitarChordsCustomChords");
     return saved || DEFAULT_CUSTOM_CHORDS;
   });
+  const [noteSearchMode, setNoteSearchMode] = useState(false);
   const lastChordAdvanceTimeRef = useRef(0);
   const nextButtonTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -76,8 +78,15 @@ export default function Home() {
     }
   }, [chordTimestamps, useMicrophoneMode]);
 
-  // Generate random chord from selected types (barre + custom)
+  // Generate random chord from selected types (barre + custom + note search)
   const generateRandomChord = useCallback((): Chord => {
+    // If note search mode is enabled, generate note+string combination
+    if (noteSearchMode) {
+      const randomNote = TONES[Math.floor(Math.random() * TONES.length)];
+      const randomString = (Math.floor(Math.random() * 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6;
+      return createNoteSearch(randomNote, randomString);
+    }
+    
     // Build pool of available chords
     const availableChords: Chord[] = [];
     
@@ -121,7 +130,7 @@ export default function Home() {
     
     const randomIndex = Math.floor(Math.random() * availableChords.length);
     return availableChords[randomIndex];
-  }, [selectedChordTypes, excludeHighFrets, customEnabled, customChords]);
+  }, [selectedChordTypes, excludeHighFrets, customEnabled, customChords, noteSearchMode]);
 
 
   // Function to advance to next chord (used by both timer and microphone mode)
@@ -165,10 +174,10 @@ export default function Home() {
 
   // Initialize first chord when starting practice (for both modes)
   useEffect(() => {
-    // Check if we have any chords available (barre or custom)
+    // Check if we have any chords available (barre, custom, or note search)
     const hasBarreChords = selectedChordTypes.length > 0;
     const hasCustomChords = customEnabled && parseCustomChords(customChords).length > 0;
-    const hasAnyChords = hasBarreChords || hasCustomChords;
+    const hasAnyChords = hasBarreChords || hasCustomChords || noteSearchMode;
     
     if (isPlaying && hasAnyChords && !currentChord) {
       const firstChord = generateRandomChord();
@@ -190,7 +199,7 @@ export default function Home() {
         }, 10000);
       }
     }
-  }, [isPlaying, selectedChordTypes.length, customEnabled, customChords, currentChord, generateRandomChord, useMicrophoneMode]);
+  }, [isPlaying, selectedChordTypes.length, customEnabled, customChords, noteSearchMode, currentChord, generateRandomChord, useMicrophoneMode]);
 
   // Timer for chord changes - samo v intervalnem načinu
   useEffect(() => {
@@ -199,7 +208,7 @@ export default function Home() {
     // Check if we have any chords available
     const hasBarreChords = selectedChordTypes.length > 0;
     const hasCustomChords = customEnabled && parseCustomChords(customChords).length > 0;
-    const hasAnyChords = hasBarreChords || hasCustomChords;
+    const hasAnyChords = hasBarreChords || hasCustomChords || noteSearchMode;
     
     if (isPlaying && hasAnyChords && !useMicrophoneMode && currentChord) {
       // Nastavi interval za nadaljnje menjave
@@ -213,7 +222,7 @@ export default function Home() {
         clearInterval(interval);
       }
     };
-  }, [isPlaying, intervalSeconds, useMicrophoneMode, currentChord, selectedChordTypes.length, customEnabled, customChords, advanceToNextChord]);
+  }, [isPlaying, intervalSeconds, useMicrophoneMode, currentChord, selectedChordTypes.length, customEnabled, customChords, noteSearchMode, advanceToNextChord]);
   
   // Handle microphone mode enable/disable and timer cleanup
   useEffect(() => {
@@ -252,7 +261,7 @@ export default function Home() {
     const hasBarreChords = selectedChordTypes.length > 0;
     const hasCustomChords = customEnabled && parseCustomChords(customChords).length > 0;
     
-    if (!hasBarreChords && !hasCustomChords) {
+    if (!hasBarreChords && !hasCustomChords && !noteSearchMode) {
       toast({
         title: "No chords selected",
         description: "Please select which chords you want to practice.",
@@ -302,6 +311,18 @@ export default function Home() {
       } else {
         return [...prev, chordType];
       }
+    });
+  };
+
+  const handleToggleNoteSearch = () => {
+    setNoteSearchMode(prev => {
+      const newValue = !prev;
+      // If enabling note search mode, disable all other options
+      if (newValue) {
+        setSelectedChordTypes([]);
+        setCustomEnabled(false);
+      }
+      return newValue;
     });
   };
 
@@ -474,6 +495,8 @@ export default function Home() {
               customChords={customChords}
               onToggleCustom={() => setCustomEnabled(prev => !prev)}
               onCustomChordsChange={setCustomChords}
+              noteSearchMode={noteSearchMode}
+              onToggleNoteSearch={handleToggleNoteSearch}
             />
           </div>
         </div>

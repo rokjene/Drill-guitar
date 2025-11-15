@@ -22,6 +22,10 @@ export function formatChordDisplay(chord: Chord): { main: string; string?: strin
     return { main: chord.name };
   }
   
+  if (chord.type === 'noteSearch') {
+    return { main: chord.note, string: `${chord.stringNumber}. struna` };
+  }
+  
   const { tone, chordType } = chord;
   const stringNumber = chordType.includes("(5)") ? "5" : "6";
   
@@ -42,8 +46,8 @@ export function formatChordDisplay(chord: Chord): { main: string; string?: strin
 
 // Funkcija za izračun prijema akorda glede na ton
 export function getChordDiagram(chord: Chord): ChordDiagram | null {
-  // Custom chords don't have diagrams (return null)
-  if (chord.type === 'custom') {
+  // Custom chords and note search don't have diagrams (return null)
+  if (chord.type === 'custom' || chord.type === 'noteSearch') {
     return null;
   }
   
@@ -81,10 +85,11 @@ export function getChordDiagram(chord: Chord): ChordDiagram | null {
 export type Tone = typeof TONES[number];
 export type ChordType = typeof CHORD_TYPES[number];
 
-// Union type for both barre and custom chords
+// Union type for barre, custom chords, and note search
 export type Chord = 
   | { type: 'barre'; tone: Tone; chordType: ChordType }
-  | { type: 'custom'; name: string };
+  | { type: 'custom'; name: string }
+  | { type: 'noteSearch'; note: Tone; stringNumber: 1 | 2 | 3 | 4 | 5 | 6 };
 
 // Helper to parse custom chord input string
 export function parseCustomChords(input: string): string[] {
@@ -106,6 +111,11 @@ export function createBarreChord(tone: Tone, chordType: ChordType): Chord {
 // Helper to create custom chord
 export function createCustomChord(name: string): Chord {
   return { type: 'custom', name };
+}
+
+// Helper to create note search item
+export function createNoteSearch(note: Tone, stringNumber: 1 | 2 | 3 | 4 | 5 | 6): Chord {
+  return { type: 'noteSearch', note, stringNumber };
 }
 
 // Chord diagram types

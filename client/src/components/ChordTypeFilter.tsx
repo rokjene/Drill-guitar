@@ -11,6 +11,8 @@ interface ChordTypeFilterProps {
   customChords: string;
   onToggleCustom: () => void;
   onCustomChordsChange: (value: string) => void;
+  noteSearchMode: boolean;
+  onToggleNoteSearch: () => void;
 }
 
 export default function ChordTypeFilter({ 
@@ -19,7 +21,9 @@ export default function ChordTypeFilter({
   customEnabled,
   customChords,
   onToggleCustom,
-  onCustomChordsChange
+  onCustomChordsChange,
+  noteSearchMode,
+  onToggleNoteSearch
 }: ChordTypeFilterProps) {
   const getChordDescription = (chordType: ChordType) => {
     const descriptions: Record<ChordType, { label: string; location: string }> = {
@@ -67,7 +71,8 @@ export default function ChordTypeFilter({
           </h3>
           <button
             onClick={toggleAll}
-            className="text-sm text-primary hover:underline"
+            disabled={noteSearchMode}
+            className={`text-sm text-primary hover:underline ${noteSearchMode ? 'opacity-50 cursor-not-allowed' : ''}`}
             data-testid="button-toggle-all"
           >
             {isAllSelected ? "Deselect All" : "Select All"}
@@ -81,9 +86,10 @@ export default function ChordTypeFilter({
               id="custom-chords"
               checked={customEnabled}
               onCheckedChange={onToggleCustom}
+              disabled={noteSearchMode}
               data-testid="switch-custom-chords"
             />
-            <Label htmlFor="custom-chords" className="cursor-pointer font-semibold text-lg">
+            <Label htmlFor="custom-chords" className={`cursor-pointer font-semibold text-lg ${noteSearchMode ? 'opacity-50' : ''}`}>
               Custom Chords
             </Label>
           </div>
@@ -116,9 +122,10 @@ export default function ChordTypeFilter({
                   id={chordType}
                   checked={isSelected}
                   onCheckedChange={() => onToggleChordType(chordType)}
+                  disabled={noteSearchMode}
                   data-testid={`switch-chord-${chordType.replace(/[^a-zA-Z0-9]/g, '-')}`}
                 />
-                <Label htmlFor={chordType} className="flex-1 cursor-pointer">
+                <Label htmlFor={chordType} className={`flex-1 cursor-pointer ${noteSearchMode ? 'opacity-50' : ''}`}>
                   <div className="flex items-center gap-3">
                     <span className="text-lg font-semibold">{description.label}</span>
                     <span className="text-sm text-muted-foreground">{description.location}</span>
@@ -129,9 +136,30 @@ export default function ChordTypeFilter({
           })}
         </div>
         
+        {/* Note Search Mode Section - at the end */}
+        <div className="pt-4 border-t-2 border-border">
+          <div className="flex items-center space-x-3">
+            <Switch
+              id="note-search-mode"
+              checked={noteSearchMode}
+              onCheckedChange={onToggleNoteSearch}
+              data-testid="switch-note-search"
+            />
+            <Label htmlFor="note-search-mode" className="cursor-pointer font-semibold text-lg">
+              Iskanje tonov
+            </Label>
+          </div>
+          <p className="text-sm text-muted-foreground mt-2">
+            Naključna kombinacija tona in strune (A-G# na 1.-6. struni)
+          </p>
+        </div>
+        
         <div className="text-sm text-muted-foreground">
           <span data-testid="text-selected-count">
-            {selectedChordTypes.length} barre chord types{customEnabled ? " + Custom chords" : ""} selected
+            {noteSearchMode 
+              ? "Note search mode: 72 combinations (12 notes × 6 strings)" 
+              : `${selectedChordTypes.length} barre chord types${customEnabled ? " + Custom chords" : ""} selected`
+            }
           </span>
         </div>
       </div>
