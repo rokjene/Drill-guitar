@@ -71,8 +71,7 @@ export default function ChordTypeFilter({
           </h3>
           <button
             onClick={toggleAll}
-            disabled={noteSearchMode}
-            className={`text-sm text-primary hover:underline ${noteSearchMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`text-sm text-primary hover:underline ${noteSearchMode ? 'opacity-50' : ''}`}
             data-testid="button-toggle-all"
           >
             {isAllSelected ? "Deselect All" : "Select All"}
@@ -86,7 +85,6 @@ export default function ChordTypeFilter({
               id="custom-chords"
               checked={customEnabled}
               onCheckedChange={onToggleCustom}
-              disabled={noteSearchMode}
               data-testid="switch-custom-chords"
             />
             <Label htmlFor="custom-chords" className={`cursor-pointer font-semibold text-lg ${noteSearchMode ? 'opacity-50' : ''}`}>
@@ -122,7 +120,6 @@ export default function ChordTypeFilter({
                   id={chordType}
                   checked={isSelected}
                   onCheckedChange={() => onToggleChordType(chordType)}
-                  disabled={noteSearchMode}
                   data-testid={`switch-chord-${chordType.replace(/[^a-zA-Z0-9]/g, '-')}`}
                 />
                 <Label htmlFor={chordType} className={`flex-1 cursor-pointer ${noteSearchMode ? 'opacity-50' : ''}`}>
@@ -146,21 +143,12 @@ export default function ChordTypeFilter({
               data-testid="switch-note-search"
             />
             <Label htmlFor="note-search-mode" className="cursor-pointer font-semibold text-lg">
-              Iskanje tonov
+              Note Search
             </Label>
           </div>
           <p className="text-sm text-muted-foreground mt-2">
-            Naključna kombinacija tona in strune (A-G# na 1.-6. struni)
+            Tone A-G# on 1-6 string
           </p>
-        </div>
-        
-        <div className="text-sm text-muted-foreground">
-          <span data-testid="text-selected-count">
-            {noteSearchMode 
-              ? "Note search mode: 72 combinations (12 notes × 6 strings)" 
-              : `${selectedChordTypes.length} barre chord types${customEnabled ? " + Custom chords" : ""} selected`
-            }
-          </span>
         </div>
       </div>
     </Card>

@@ -309,8 +309,21 @@ export default function Home() {
       if (prev.includes(chordType)) {
         return prev.filter(type => type !== chordType);
       } else {
+        // When enabling a barre chord, disable note search mode
+        setNoteSearchMode(false);
         return [...prev, chordType];
       }
+    });
+  };
+
+  const handleToggleCustom = () => {
+    setCustomEnabled(prev => {
+      const newValue = !prev;
+      // When enabling custom chords, disable note search mode
+      if (newValue) {
+        setNoteSearchMode(false);
+      }
+      return newValue;
     });
   };
 
@@ -493,7 +506,7 @@ export default function Home() {
               onToggleChordType={handleToggleChordType}
               customEnabled={customEnabled}
               customChords={customChords}
-              onToggleCustom={() => setCustomEnabled(prev => !prev)}
+              onToggleCustom={handleToggleCustom}
               onCustomChordsChange={setCustomChords}
               noteSearchMode={noteSearchMode}
               onToggleNoteSearch={handleToggleNoteSearch}
