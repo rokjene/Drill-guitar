@@ -23,7 +23,7 @@ export function formatChordDisplay(chord: Chord): { main: string; string?: strin
   }
   
   if (chord.type === 'noteSearch') {
-    return { main: chord.note, string: `${chord.stringNumber}. struna` };
+    return { main: chord.note, string: `string ${chord.stringNumber}` };
   }
   
   const { tone, chordType } = chord;
@@ -100,8 +100,8 @@ export function parseCustomChords(input: string): string[] {
     .filter(s => s.length > 0);
 }
 
-// Default custom chords
-export const DEFAULT_CUSTOM_CHORDS = "E7, G7, A7, Asus4, Asus2, Dsus2, D7, C7, G7, Esus4, Gsus2, Gsus4, Cmaj7, Am7, Em7, Bm7, Csus4/Fsus2, Dsus4";
+// Default custom chords (no duplicates!)
+export const DEFAULT_CUSTOM_CHORDS = "E7, G7, A7, Asus4, Asus2, Dsus2, D7, C7, Esus4, Gsus2, Gsus4, Cmaj7, Am7, Em7, Bm7, Csus4/Fsus2, Dsus4";
 
 // Helper to create barre chord
 export function createBarreChord(tone: Tone, chordType: ChordType): Chord {
